@@ -144,6 +144,14 @@ dialog::backdrop{background:#03041099}h2{margin:0;font-size:19px}p{line-height:1
  #board.dense .duo .row{padding-top:0;padding-bottom:1px}
  #board.dense .mini i{height:clamp(1.8px,.28vh,3.5px)}
 }
+#mp3Level:not([hidden]){display:flex;align-items:center;gap:6px;font-size:12px;color:var(--mint);white-space:nowrap}
+#mp3Volume{width:clamp(68px,7vw,112px);margin:0;cursor:pointer;accent-color:var(--mint)}
+#mp3Percent{min-width:4ch;text-align:right;font-variant-numeric:tabular-nums}
+@media(max-width:620px){
+ footer:has(#mp3Level:not([hidden])){height:auto;flex-wrap:wrap;padding:6px 0}
+ #mp3Level{flex-basis:100%;justify-content:center}
+ #mp3Volume{width:52%;height:22px}
+}
 </style>
 <body><div id="app">
 <header><div class="flex" id="logo"><svg viewBox="0 0 34 34" fill="none" stroke="#64ebcb" stroke-width="4" stroke-linecap="round"><path d="M3 15v4M10 9v16M17 4v26M24 12v10M31 15v4"/></svg>SingMap</div>
@@ -156,7 +164,7 @@ dialog::backdrop{background:#03041099}h2{margin:0;font-size:19px}p{line-height:1
 </section>
 <div class="legend"><strong>전체 가사 <span id="count" class="dim"></span></strong><button id="group" aria-pressed="false">두 줄씩 묶기</button><span><i class="sample"></i>음높이 · 길이</span><span><i class="sample" style="background:var(--mint)"></i>부르는 중</span><span>쉼 (초)</span><span class="extra">클릭으로 이동 · 글자 더블클릭으로 수정</span><div class="grow"></div><small class="hideSmall">진행 표시</small><div id="modes"><button class="on" data-mode="fill">색 채우기</button><button data-mode="zoom">글자 확대</button><button data-mode="cursor">진행선</button></div></div>
 <main id="board"></main>
-<footer><button id="home" class="hole" title="첫 가사" aria-label="첫 가사" data-icon="home"></button><button class="prime" id="play"></button><time id="clock"></time><div class="grow" id="seekbar"><input type="range" id="seek" min="0" step="10" aria-label="곡 위치"></div><time id="duration" class="dim"></time><label id="countLabel" title="음절 시작점에서 재생하기 전에 두 박을 세어요"><input type="checkbox" id="countIn">두 박 준비</label><select id="mode" title="가이드음은 곡의 음정과 박자에 맞춰 실시간으로 연주해요" aria-label="재생 소리"><option value="guide">가이드음</option><option id="original" value="mp3" disabled>원곡 MP3</option><option value="silent">무음</option></select><span class="dim" id="saveInfo"></span></footer>
+<footer><button id="home" class="hole" title="첫 가사" aria-label="첫 가사" data-icon="home"></button><button class="prime" id="play"></button><time id="clock"></time><div class="grow" id="seekbar"><input type="range" id="seek" min="0" step="10" aria-label="곡 위치"></div><time id="duration" class="dim"></time><label id="countLabel" title="음절 시작점에서 재생하기 전에 두 박을 세어요"><input type="checkbox" id="countIn">두 박 준비</label><select id="mode" title="가이드음은 곡의 음정과 박자에 맞춰 실시간으로 연주해요" aria-label="재생 소리"><option value="guide">가이드음</option><option id="original" value="mp3" disabled>원곡 MP3</option><option value="silent">무음</option></select><label id="mp3Level" hidden>음량<input id="mp3Volume" type="range" min="0" max="100" step="1" value="100" aria-label="MP3 음량"><span id="mp3Percent">100%</span></label><span class="dim" id="saveInfo"></span></footer>
 </div>
 <dialog id="files"><div class="flex"><h2 class="grow">곡 목록</h2><small id="nc"></small></div><div class="stack" id="tracks"></div>
 <hr><button id="pick" data-icon="music">JSON · MP3 파일 선택</button><button id="folder" data-icon="folder">음악 폴더 선택</button><p>MP3가 없으면 JSON의 음정과 박자로 가이드음을 연주해요. 상단의 ‘MP3 연결’에서 파일명과 관계없이 현재 곡에 MP3를 연결할 수 있어요. 폴더나 여러 곡을 불러올 때는 같은 이름끼리 자동 연결돼요. 새로 열 때 MP3는 다시 연결해야 해요.</p><small id="expected" style="overflow-wrap:anywhere"></small><button data-close>닫기</button></dialog>
@@ -190,9 +198,27 @@ try{let saved=JSON.parse(localStorage.getItem(key));if(saved){for(const [k,v] of
 function persist(){try{localStorage.setItem(key,JSON.stringify({tracks:[...lib],id}));$('saveInfo').textContent='기기에 저장됨'}catch{$('saveInfo').textContent='JSON 저장 필요'}}
 function sync(d){d.lines.forEach((l,i)=>{l.startMs=l.syllables[0].startMs;l.endMs=l.syllables.at(-1).endMs});d.firstLyricMs=d.lines[0].startMs;d.lines.forEach((l,i)=>l.restAfterMs=d.lines[i+1]?d.lines[i+1].startMs-l.endMs:null)}
 function head(){$('title').textContent=song.title;$('artist').textContent=song.artist||'';document.title=song.title+' · SingMap';$('sound').classList.toggle('yes',!!aud);$('sound').title=aud?audioFiles.get(id).name+' · 클릭하여 교체':'파일명과 관계없이 현재 곡에 MP3 연결';$('sound').innerHTML=icon('music')+(aud?'MP3 연결됨':'MP3 연결');$('duration').textContent=time(song.durationMs);$('seek').max=song.durationMs;$('count').textContent=song.lines.length+'줄'}
+const volumeKey='singmap.mp3Volume',volumeSlider=$('mp3Volume');
+let mp3Level=100;
+try{
+ const saved=localStorage.getItem(volumeKey);
+ if(saved!==null&&/^[0-9]{1,3}$/.test(saved)&&Number(saved)<=100)mp3Level=Number(saved)
+}catch{}
+function applyVolume(){
+ volumeSlider.value=String(mp3Level);
+ volumeSlider.setAttribute('aria-valuetext',mp3Level+'%');
+ $('mp3Percent').textContent=mp3Level+'%';
+ if(aud)aud.volume=mp3Level/100
+}
+volumeSlider.oninput=()=>{
+ mp3Level=Number(volumeSlider.value);
+ applyVolume();
+ try{localStorage.setItem(volumeKey,String(mp3Level))}catch{}
+};
+applyVolume();
 function change(k){
  stop();if(aud){URL.revokeObjectURL(aud.src);aud=null}id=k;song=lib.get(id);sync(song);historyList=[];pos=song.firstLyricMs;
- if(audioFiles.has(k)){let a=aud=new Audio(URL.createObjectURL(audioFiles.get(k)));a.onloadedmetadata=()=>{if(a===aud&&Math.abs(a.duration*1000-song.durationMs)>2000)toast('MP3 길이가 달라요. 같은 버전인지 확인해 주세요.')};a.onerror=()=>{if(a===aud)detach()};a.onended=()=>{if(a===aud){stop();pos=song.durationMs;paint()}}}
+ if(audioFiles.has(k)){let a=aud=new Audio(URL.createObjectURL(audioFiles.get(k)));a.volume=mp3Level/100;a.onloadedmetadata=()=>{if(a===aud&&Math.abs(a.duration*1000-song.durationMs)>2000)toast('MP3 길이가 달라요. 같은 버전인지 확인해 주세요.')};a.onerror=()=>{if(a===aud)detach()};a.onended=()=>{if(a===aud){stop();pos=song.durationMs;paint()}}}
  sourceUI();prepareEvents();head();board();paint();persist()
 }
 function detach(){
@@ -291,6 +317,7 @@ function checkSource(){
  const mode=$('mode');
  if(!aud&&mode.value==='mp3')mode.value='guide';
  mode.dataset.source=mode.value;
+ $('mp3Level').hidden=!isMP3();
 }
 function sourceUI(){
  $('original').disabled=!aud;$('mode').value=aud?'mp3':'guide';checkSource()
