@@ -1,0 +1,536 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; media-src blob:; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>SingMap · 노래 연습</title>
+<style>
+*{box-sizing:border-box} :root{color-scheme:dark;--bg:#101119;--line:#30313e;--ink:#f5f4ff;--dim:#aaaabc;--mint:#64ebcb;--purple:#b5a0ff;--lit:#64ebcb;--gold:#ffcf84}
+body{margin:auto;max-width:2100px;background:var(--bg);color:var(--ink);font:14px/1.35 'Malgun Gothic',sans-serif;letter-spacing:-.02em}
+button,input,select{font:inherit;color:inherit;letter-spacing:inherit}
+button,select{background:#212231;border:1px solid #383a49;border-radius:8px;padding:8px 12px;display:inline-flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;white-space:nowrap}
+button:hover,select:hover{background:#343448}button:disabled{opacity:.38;cursor:default}button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--mint)}
+svg{vertical-align:middle;flex-shrink:0}small,.dim{color:var(--dim);font-size:12px}b{font-weight:700}
+.flex,header,footer,.legend,.right,.actions,.pairs{display:flex;align-items:center;gap:10px}.grow{flex:1;min-width:0}.num,time{font:13px ui-monospace,Consolas,monospace;letter-spacing:0;font-variant-numeric:tabular-nums}.cut{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#app{display:flex;flex-direction:column;height:100dvh;min-height:590px;padding:0 clamp(14px,2vw,42px)}header{height:clamp(58px,8.4vh,82px);gap:14px}
+#logo{font:bold 22px Arial;letter-spacing:-1.2px;gap:7px}#logo svg{width:33px;height:33px}#songs{max-width:19vw;padding:7px 10px}
+#rename{min-width:0;font-size:clamp(16px,1.4vw,22px);padding:3px;background:transparent;border:0;font-weight:bold;justify-content:start}#rename:hover{color:var(--mint)}#artist{white-space:nowrap;color:var(--dim)}
+#sound.yes{color:var(--mint)}.prime{background:var(--mint);color:#101b20;font-weight:bold;border-color:transparent}.prime:hover{background:#abffe7}
+#live{display:grid;grid-template-columns:13% 1fr 21%;background:linear-gradient(115deg,#262339,#1d1d2d 67%,#202334);border:1px solid #3c3b51;border-radius:15px;overflow:hidden;height:clamp(122px,19vh,220px);flex-shrink:0}
+.info,.forecast{display:flex;flex-direction:column;justify-content:center;gap:7px;padding:0 clamp(10px,1.5vw,26px);min-width:0}
+.info{border-right:1px solid #ffffff15}.forecast{border-left:1px solid #ffffff15}.info small{color:var(--purple);font-weight:bold}
+#status{color:var(--mint);font-size:clamp(18px,1.75vw,32px);font-weight:700;white-space:nowrap}
+#future{font-size:clamp(14px,1.14vw,20px);font-weight:bold;word-break:keep-all;min-height:1.4em}
+#meter{height:5px;border-radius:5px;background:#424357;overflow:hidden;margin:4px 0}#meter i{display:block;height:100%;background:var(--purple)}
+#lane{margin:10px 4%;position:relative;min-width:0}#lane:before{content:"";position:absolute;inset:9% 0 38%;background:repeating-linear-gradient(to bottom,#ffffff12 0 1px,transparent 1px 24.6%)}
+.tick{position:absolute;top:1%;height:66%;border-left:1px dashed #ffffff38}.tick:before{content:"";position:absolute;top:0;left:-2.5px;width:4px;height:4px;border-radius:50%;background:#9b97b0}
+.tick.hit:before{background:var(--mint);box-shadow:0 0 9px var(--mint);transform:scale(1.5)}
+.note{position:absolute;top:0;height:100%;border:0;background:none;padding:0;border-radius:5px;--pct:0%}.note:hover{background:#ffffff0b}
+.note i{position:absolute;height:clamp(7px,1.1vh,13px);left:1px;right:2px;border-radius:4px;background:linear-gradient(90deg,var(--lit) var(--pct),#aa94ee var(--pct))}
+.note span{position:absolute;white-space:nowrap;bottom:1%;height:32%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:clamp(17px,min(3.3vh,2vw),36px);transition:transform .1s}
+.now span,.note.done span{color:var(--lit)}.now i{box-shadow:0 0 10px #63eaca55}.now span{border-bottom:2px solid currentColor}
+#app.zoom .now span,#app.zoom .row .current{transform:scale(1.2);color:var(--gold)}
+#app.cursor{--lit:#fff}#app.cursor .note i{background:#b39cf5}#app.cursor .done span{color:var(--dim)}#app.cursor .now i{background:var(--gold)}
+#needle{position:absolute;top:0;height:69%;width:2px;background:white;pointer-events:none;box-shadow:0 0 9px #ffffff8c}
+#needle:before{content:"";display:block;background:white;width:8px;height:8px;transform:translate(-3px,0) rotate(45deg)}
+.legend{min-height:40px;gap:16px;font-size:12px;color:var(--dim)}.legend strong{color:var(--ink);font-size:14px}.legend span{white-space:nowrap}
+.sample{display:inline-block;width:13px;height:5px;border-radius:4px;vertical-align:middle;margin-right:5px;background:var(--purple)}.mint{color:var(--mint)}#modes{display:flex;background:#1a1b26;border-radius:8px;padding:2px}#modes button{font-size:12px;padding:4px 11px;border:0;background:transparent;color:var(--dim);border-radius:6px}
+#modes button.on{background:#39374f;color:white}
+#board{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-flow:column;grid-auto-rows:minmax(0,1fr);column-gap:1.55vw;flex:1;min-height:0}
+.row{padding:0 8px 0 6px;border:0;border-bottom:1px solid #292a36;border-left:3px solid transparent;border-radius:0;background:transparent;text-align:left;display:grid;grid-template-columns:2.1em 48% 1fr 3.2em;gap:0;position:relative;font-size:clamp(11.5px,min(.98vw,1.74vh),16px);min-width:0}
+.row:nth-child(odd){background:#151620}.row:hover{background:#232535}.row.sel{background:#1b3437;border-color:#345854;border-left-color:var(--mint);border-radius:5px}
+.row.sel .num,.row .current{color:var(--lit)}.row .num{font-size:max(10px,.80em);color:#89899f}.row em{text-align:right;font-size:max(10px,.78em);font-weight:400;font-style:normal;color:#9c9db1}
+.row .ly{white-space:pre;overflow:visible;line-height:1.5}.row .ly span{display:inline-block}.current{font-weight:bold;text-decoration:underline;text-underline-offset:3px}.row.past .ly{color:#9899ad}
+.mini{height:76%;position:relative}.mini i{position:absolute;height:clamp(2.5px,.39vh,5px);border-radius:3px;background:#a692e6}.mini i.sung{background:var(--mint)}.past .mini i{background:#676680}
+footer{height:clamp(60px,9vh,89px);gap:14px}#play{min-width:102px;padding:12px 18px;font-size:16px}#seek{width:100%;accent-color:var(--mint);cursor:pointer;margin:0}#seekbar{position:relative;display:flex;align-items:center}#clock{font-size:16px}.hole{padding:9px}#mode{font-size:12px;color:var(--dim);min-width:56px}
+dialog{border:1px solid #49485b;padding:24px;background:#1c1d2b;color:var(--ink);border-radius:16px;width:min(430px,95vw);max-height:95dvh;box-shadow:0 16px 72px #0006}
+dialog::backdrop{background:#03041099}h2{margin:0;font-size:19px}p{line-height:1.65;color:#c9cada;font-size:13px}input[type=text]{width:100%;padding:11px;border-radius:6px;border:1px solid #49485b;background:#13141f}.actions{justify-content:end;margin-top:18px}.pairs{margin:10px 0;gap:6px}.pairs button{padding:7px 10px;min-width:48px}.pairs output{text-align:center;min-width:76px;color:var(--mint);font:15px monospace}.pairs label{flex:1}#letters{display:flex;gap:4px;margin:14px 0}#letters button{padding:9px 0;flex:1;font-weight:bold}
+#letters .picked{background:var(--purple);color:#130e24}
+#editline{font-weight:bold;margin:18px 0 6px}hr{border:none;border-top:1px solid var(--line);margin:15px 0}
+#toast{position:fixed;left:50%;bottom:11%;transform:translateX(-50%);width:max-content;max-width:90vw;padding:12px 20px;color:#111223;border-radius:8px;background:#eceaff;z-index:8}
+#feedback{font-size:12px;color:var(--gold);min-height:16px}#files button{margin-top:10px;width:100%}#files .stack{display:grid;gap:5px;max-height:36vh;overflow:auto}#files .stack button{justify-content:start;white-space:normal;word-break:break-word}
+@media(max-width:1250px){.actions,header,.right,footer{gap:6px}header button{padding:7px 8px}#artist,.extra{display:none}.row{grid-template-columns:1.8em 56% 1fr 2.7em;padding:0 4px}.legend{gap:10px}}
+@media(max-width:980px){header button{font-size:12px}#logo{font-size:0}.row{font-size:clamp(11px,1.16vw,12px)}.row .num,.hideSmall{display:none}.row{grid-template-columns:62% 1fr 2.6em}#live{grid-template-columns:14% 1fr 19%}}
+@media(max-width:790px){#app{padding:0 10px;height:auto;min-height:100dvh}header{flex-wrap:wrap;height:auto;padding:9px 0;gap:7px}header .grow{min-width:65%}.right{width:100%;justify-content:space-between}.right button{flex:1;padding:8px 2px;font-size:12px;gap:3px}#live{grid-template-columns:1fr 1fr;grid-template-rows:1fr 104px;height:auto;position:sticky;top:0;z-index:3}.info,.forecast{gap:4px;padding:9px 10px}.info{flex-direction:row;align-items:center;justify-content:start;flex-wrap:wrap}.info small,#meter,#bpm{display:none}.forecast{flex-direction:row;align-items:center;justify-content:end}.forecast small{flex-shrink:0}#future{font-size:12px}#lane{grid-column:1/-1;grid-row:2;margin:4px 15px 12px}.legend{flex-wrap:wrap;gap:6px;padding:6px 0}.legend>span{display:none}#board{display:flex;flex-direction:column;gap:0}.row{font-size:13px;height:34px;grid-template-columns:1.8em 56% 1fr 2.7em}.row .num{display:block}footer{position:sticky;bottom:0;background:var(--bg);z-index:3}#mode,#saveInfo,#duration{display:none}#play{min-width:74px;padding:10px}#clock{font-size:12px}.note span{font-size:16px}}
+
+#beatDot{display:inline-block;width:8px;height:8px;background:var(--mint);border-radius:50%;margin-right:7px;vertical-align:middle}
+#app.cursor .note.done span{color:#bbb6c9}
+.note .glide{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;overflow:visible;opacity:.8}
+#lane .note i{min-width:1px}
+#saveInfo{white-space:nowrap}
+@media(max-width:500px){.pairs label{font-size:12px}.pairs output{min-width:56px;font-size:13px}.pairs button{min-width:38px;padding:7px 5px}dialog{padding:15px}.pairs{gap:4px}}
+/* Paired phrase view */
+#live{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr;height:clamp(128px,22vh,238px);background:#211f31}
+.phrase{min-width:0;display:grid;grid-template-columns:clamp(112px,9.4vw,184px) minmax(0,1fr);position:relative}
+.phrase:first-child{background:linear-gradient(105deg,#222f39,#1d2130);box-shadow:inset 0 -3px 0 var(--mint)}
+/* The active and upcoming roles alternate. Line numbers stay on their own side. */
+#live[data-current="right"] .phrase:first-child{order:1}
+#live .phrase+.phrase{border:0}
+#live{column-gap:1px;row-gap:1px;background:#49475c}
+
+.phrase+.phrase{background:#1d1c2c}
+.info{border:0;padding:5px clamp(8px,1vw,20px);gap:5px;align-items:flex-start}
+.info small{font-size:clamp(10px,.84vw,14px);white-space:nowrap}
+#section{color:var(--mint)}
+#lane,#ahead{position:relative;min-width:0;margin:10px 3% 10px 1%}
+#ahead:before{content:"";position:absolute;inset:9% 0 38%;background:repeating-linear-gradient(to bottom,#ffffff12 0 1px,transparent 1px 24.6%)}
+#ahead .note span{color:#ded8f6}#ahead .note i{background:#9585d8}
+#ahead .glide{opacity:.59}
+#status{font-size:clamp(15px,1.28vw,24px)}
+#detail,#soon{font-size:clamp(12px,1vw,18px);font-variant-numeric:tabular-nums;white-space:nowrap}
+#soon{color:#d6caff;font-weight:bold;font-size:clamp(14px,1.3vw,24px)}
+#detail{color:#e2e0f3;font-weight:600;min-height:1.35em}
+#detail.waiting{font-variant-numeric:tabular-nums}
+#status{line-height:1.15}
+.note .glide{pointer-events:none}
+@media(max-width:1150px){#artist{display:none}.legend span.extra{display:none}}
+
+#detail.waiting{font-size:clamp(24px,2.15vw,42px);font-weight:750;letter-spacing:-.04em;line-height:1.1;color:#fff}
+#detail.urgent{color:var(--gold)}
+#soon.urgent{color:var(--gold)}
+#meter{margin:2px 0;width:100%;height:4px}
+#detail:empty + #meter{visibility:hidden}
+#bpm{font:12px Arial;white-space:nowrap}
+#live .note span{font-size:clamp(16px,min(3vh,1.62vw),31px);pointer-events:none}
+#live .note span,#letters button,.ly span{user-select:none}
+#board{column-gap:1.15vw}
+#board .ly{line-height:1.32}
+#board .row.next:not(.sel) .num{color:var(--purple);font-weight:700}
+#board .row.next:not(.sel){border-left-color:#806aad}
+#board .mini{max-height:34px}
+#mode{font-weight:600}
+#mode[data-source="guide"]{color:var(--mint);border-color:#39625f}
+#mode option{color:var(--ink);background:#212231}
+#mode option:disabled{color:#89899f}
+
+#live .note{overflow:visible}
+#live .note i{height:clamp(6px,.95vh,12px)}
+#board.paired{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-flow:column;gap:0 1.5vw}
+.duo{min-width:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch;border-bottom:1px solid var(--line)}
+.duo .row{grid-template-columns:1.8em 1fr 2.8em;grid-template-rows:1fr 36%;font-size:clamp(11.5px,min(1.03vw,1.74vh),16px);border-bottom:none;padding:2px 8px 3px 6px}
+.duo .row .num{grid-area:1/1/3/2;display:block}
+.duo .row em{grid-area:1/3/3/4}
+.duo .row .mini{grid-area:2/2/3/3;height:95%}
+.duo .row .ly{grid-area:1/2/2/3}
+.duo .row+.row{border-left:1px dashed #414051}
+.duo .row.sel{box-shadow:inset 3px 0 var(--mint)}
+#group{background:none;color:var(--purple);font-size:12px;padding:4px 9px}
+#group[aria-pressed=true]{background:#39374f;color:white}
+#mode{color:var(--ink);font-size:14px;padding:8px 10px}
+#countLabel{white-space:nowrap;cursor:pointer;color:#ccc9de;display:flex;align-items:center;gap:4px;font-size:13px}
+#countIn{accent-color:var(--mint)}
+#changeText{font-size:12px;padding:6px 8px}
+#letters{margin:8px 0}#editor{padding:20px}#editor hr{margin:10px 0}
+#typoText{text-align:center;font-weight:700;font-size:26px;width:100%}
+#typoError{color:var(--gold);display:block;min-height:18px;margin-top:6px}
+#typo{width:min(330px,95vw)}
+#feedback{margin:8px 0}#editor .actions{margin-top:8px}
+@media(max-width:1050px){#live .note span{font-size:15px}.phrase{grid-template-columns:95px 1fr}.info{padding:6px}#status{font-size:13px}#detail.waiting{font-size:21px}#bpm{font-size:11px}#saveInfo{display:none}}
+@media(max-width:790px){
+ #live{grid-template-columns:1fr;grid-template-rows:repeat(2,minmax(0,1fr));height:195px}
+ .phrase{grid-template-columns:85px 1fr}.info{justify-content:center;align-items:flex-start;flex-direction:column;gap:3px}
+
+ .info small{display:block;font-size:10px}
+ #lane,#ahead{margin:6px 10px 6px 0;grid-area:auto}
+ #live .note span{font-size:14px}#live .note i{height:5px}
+ #mode{display:block;font-size:12px;padding:7px 4px;max-width:98px}
+ #board.paired{display:flex;gap:0}.duo .row{height:60px;padding:2px;grid-template-columns:1.5em 1fr 2.6em}
+ #board.paired .duo{width:100%}#countLabel{font-size:11px;gap:1px}
+ #modes button{padding:4px 6px}#clock{display:none}#seekbar{min-width:40px}
+ #play{font-size:13px;padding:9px 6px}#detail.waiting{font-size:19px}
+}
+#live .note span{left:50%;translate:-50% 0;width:max-content;scale:var(--squeeze,1) 1}
+#board .row .ly{min-width:0}
+@media(min-width:791px){
+ #board.dense .row{font-size:clamp(11px,min(.96vw,1.64vh),15px)}
+ #board.dense .num,#board.dense .row em{font-size:.88em}
+ #board.dense .duo .row{padding-top:0;padding-bottom:1px}
+ #board.dense .mini i{height:clamp(1.8px,.28vh,3.5px)}
+}
+</style>
+<body><div id="app">
+<header><div class="flex" id="logo"><svg viewBox="0 0 34 34" fill="none" stroke="#64ebcb" stroke-width="4" stroke-linecap="round"><path d="M3 15v4M10 9v16M17 4v26M24 12v10M31 15v4"/></svg>SingMap</div>
+<button id="list" data-icon="list">곡 목록</button>
+<div class="grow flex"><button id="rename" title="곡 제목 변경"><span id="title" class="cut"></span><span data-icon="pen"></span></button><span id="artist"></span></div>
+<div class="right"><button id="sound" data-icon="music">MP3 연결</button><button id="tune" data-icon="tune">가사·음정·싱크</button><button id="save" data-icon="down">JSON 저장</button><button id="full" data-icon="full" title="전체화면" aria-label="전체화면"></button></div></header>
+<section id="live" data-current="left" aria-label="교대로 진행하는 실시간 가사">
+<div class="phrase"><div class="info"><small id="section"></small><div id="status"></div><div class="dim" id="detail"></div><div id="meter"><i></i></div></div><div id="lane"></div></div>
+<div class="phrase"><div class="info"><small id="future"></small><div id="soon"></div><div class="dim" id="bpm"><i id="beatDot"></i><span id="tempo"></span></div></div><div id="ahead"></div></div>
+</section>
+<div class="legend"><strong>전체 가사 <span id="count" class="dim"></span></strong><button id="group" aria-pressed="false">두 줄씩 묶기</button><span><i class="sample"></i>음높이 · 길이</span><span><i class="sample" style="background:var(--mint)"></i>부르는 중</span><span>쉼 (초)</span><span class="extra">클릭으로 이동 · 글자 더블클릭으로 수정</span><div class="grow"></div><small class="hideSmall">진행 표시</small><div id="modes"><button class="on" data-mode="fill">색 채우기</button><button data-mode="zoom">글자 확대</button><button data-mode="cursor">진행선</button></div></div>
+<main id="board"></main>
+<footer><button id="home" class="hole" title="첫 가사" aria-label="첫 가사" data-icon="home"></button><button class="prime" id="play"></button><time id="clock"></time><div class="grow" id="seekbar"><input type="range" id="seek" min="0" step="10" aria-label="곡 위치"></div><time id="duration" class="dim"></time><label id="countLabel" title="음절 시작점에서 재생하기 전에 두 박을 세어요"><input type="checkbox" id="countIn">두 박 준비</label><select id="mode" title="가이드음은 곡의 음정과 박자에 맞춰 실시간으로 연주해요" aria-label="재생 소리"><option value="guide">가이드음</option><option id="original" value="mp3" disabled>원곡 MP3</option><option value="silent">무음</option></select><span class="dim" id="saveInfo"></span></footer>
+</div>
+<dialog id="files"><div class="flex"><h2 class="grow">곡 목록</h2><small id="nc"></small></div><div class="stack" id="tracks"></div>
+<hr><button id="pick" data-icon="music">JSON · MP3 파일 선택</button><button id="folder" data-icon="folder">음악 폴더 선택</button><p>MP3가 없으면 JSON의 음정과 박자로 가이드음을 연주해요. 원곡을 들으려면 JSON과 이름이 같은 MP3를 선택하세요. 새로 열 때 MP3는 다시 연결해야 해요.</p><small id="expected" style="overflow-wrap:anywhere"></small><button data-close>닫기</button></dialog>
+<input id="upload" type="file" multiple hidden accept=".json,.mp3"><input id="dir" type="file" webkitdirectory multiple hidden><input id="audiofile" type="file" accept=".mp3" hidden>
+<dialog id="name"><form id="nameform"><h2>곡 제목 변경</h2><p>화면과 JSON에 표시할 제목을 입력하세요. 파일명과 MP3 연결은 그대로 유지돼요.</p><input type="text" id="newtitle" required maxlength="100" aria-label="제목"><div class="actions"><button type="button" data-close>취소</button><button class="prime">변경</button></div></form></dialog>
+<dialog id="editor"><div class="flex"><h2 class="grow">가사 · 음정 · 싱크</h2><button id="undo">실행 취소</button><button data-close>닫기</button></div>
+<div class="flex" id="editline"><button id="prev" aria-label="이전 줄">‹</button><span class="grow" id="lineTitle"></span><button id="next" aria-label="다음 줄">›</button></div>
+<div class="flex"><small class="grow">글자를 더블클릭하면 바꿀 수 있어요.</small><button id="changeText">글자 수정</button></div><div id="letters"></div><div id="controls"></div>
+<small>음정은 반음씩, 시간은 0.05초씩 조정해요. 이어진 음절은 경계가 함께 움직여요.</small><hr>
+<div id="shifts"></div><small>전체 가사 이동은 박자선과 음원의 위치를 유지해요.</small>
+<p id="feedback" role="status"></p><div class="actions"><button id="listen">이 줄부터 확인</button><button class="prime" id="apply" data-close>완료</button></div></dialog>
+<dialog id="typo"><form id="typoForm"><h2>글자 수정</h2><p id="typoLine"></p><input id="typoText" type="text" required autocomplete="off" aria-label="수정할 음절"><small id="typoError" role="status"></small><small>음정과 시작·종료 시간은 그대로 유지돼요.</small><div class="actions"><button type="button" data-close>취소</button><button class="prime">수정</button></div></form></dialog>
+<div id="toast" hidden role="status"></div>
+<script>
+const seed={"version":1,"title":"꿈꾸던 어른이 되었나요?","artist":"머무르","durationMs":207429,"firstLyricMs":13060,"analysis":{"status":"draft","lyrics":"MP3 lyrics-kor","timeBase":"ms from audio start","beatTimesMs":"estimated slow pulse, interpolated between anchors","syllables":"estimated cue intervals, not isolated vocal durations","pitchMidi":"approximate guide from mixed audio, A4=69","pitchPoints":"[ms from syllable start, estimated MIDI] where supported by mixed audio","restAfterMs":"gap until next lyric, not a breath mark","reprise":"Lines 27–36 use chorus cues scaled to estimated phrase boundaries."},"beatTimesMs":[740,1597,2454,3311,4168,5025,5882,6739,7596,8454,9311,10168,11025,11882,12739,13596,14453,15310,16167,17024,17881,18738,19595,20452,21309,22167,23024,23881,24738,25595,26452,27309,28166,29023,29880,30737,31594,32451,33308,34166,35023,35880,36737,37594,38451,39308,40165,41017,41868,42720,43569,44417,45266,46115,46964,47812,48661,49510,50358,51207,52056,52905,53753,54602,55451,56299,57148,57997,58845,59694,60543,61392,62240,63089,63938,64786,65635,66484,67333,68181,69030,69876,70721,71567,72412,73258,74104,74949,75795,76640,77486,78332,79177,80023,80868,81714,82560,83405,84251,85096,85942,86788,87633,88479,89324,90170,91014,91859,92703,93547,94392,95236,96080,96925,97769,98613,99458,100302,101147,101991,102835,103680,104524,105368,106213,107057,107901,108746,109590,110435,111280,112124,112969,113814,114659,115504,116349,117193,118038,118883,119728,120573,121418,122262,123107,123952,124797,125642,126487,127331,128176,129021,129866,130711,131556,132400,133245,134090,134930,135770,136610,137451,138291,139132,139973,140814,141654,142495,143336,144177,145017,145858,146699,147540,148380,149221,150062,150903,151743,152584,153425,154266,155106,155947,156788,157629,158469,159310,160147,160984,161820,162657,163494,164331,165168,166004,166841,167678,168515,169352,170188,171025,171862,172699,173536,174372,175209,176046,176883,177720,178556,179393,180230,181064,181898,182732,183567,184401,185235,186069,186903,187737,188572,189406,190240,191074,191908,192742,193577,194411,195245,196079,196913,197748,198582,199416,200250,201082,201915,202748,203580],"lines":[{"section":"verse1","text":"거울에 비춘 나는","startMs":13060,"endMs":15360,"restAfterMs":1090,"syllables":[{"text":"거","startMs":13060,"endMs":13470,"pitchMidi":49,"pitchPoints":[[0,49.4],[50,49.0],[100,48.6],[200,49.0]]},{"text":"울","startMs":13470,"endMs":13660,"pitchMidi":54,"pitchPoints":[[50,53.0],[100,52.4],[150,54.4]]},{"text":"에","startMs":13660,"endMs":13970,"pitchMidi":58,"pitchPoints":[[0,55.2],[50,55.8],[100,57.2],[150,58.0]]},{"text":"비","startMs":13970,"endMs":14240,"pitchMidi":56,"pitchPoints":[[0,58.0],[100,56.0]]},{"text":"춘","startMs":14240,"endMs":14800,"pitchMidi":54,"pitchPoints":[[0,56.0],[50,55.4],[100,56.4],[200,54.6],[250,53.6],[350,54.0]]},{"text":"나","startMs":14800,"endMs":15100,"pitchMidi":56,"pitchPoints":[[0,54.0],[50,55.8]]},{"text":"는","startMs":15100,"endMs":15360,"pitchMidi":58,"pitchPoints":[[0,56.2],[50,57.8]]}]},{"section":"verse1","text":"잘 지내는 척해요","startMs":16450,"endMs":18730,"restAfterMs":1210,"syllables":[{"text":"잘","startMs":16450,"endMs":16780,"pitchMidi":49,"pitchPoints":[[100,49.0],[150,49.6],[200,49.0]]},{"text":"지","startMs":16780,"endMs":16960,"pitchMidi":49},{"text":"내","startMs":16960,"endMs":17250,"pitchMidi":58,"pitchPoints":[[50,59.2],[150,56.0],[200,57.4],[250,58.0]]},{"text":"는","startMs":17250,"endMs":17580,"pitchMidi":56,"pitchPoints":[[0,57.8],[50,56.4],[100,56.0],[300,56.4]]},{"text":"척","startMs":17580,"endMs":17930,"pitchMidi":54,"pitchPoints":[[0,55.4],[50,55.8],[100,53.4],[150,54.0]]},{"text":"해","startMs":17930,"endMs":18230,"pitchMidi":54},{"text":"요","startMs":18230,"endMs":18730,"pitchMidi":56,"pitchPoints":[[0,54.0],[100,55.0],[150,56.0],[300,55.4]]}]},{"section":"verse1","text":"말은 점점 줄고","startMs":19940,"endMs":22040,"restAfterMs":1190,"syllables":[{"text":"말","startMs":19940,"endMs":20220,"pitchMidi":53,"pitchPoints":[[50,54.0],[100,53.0]]},{"text":"은","startMs":20220,"endMs":20450,"pitchMidi":51,"pitchPoints":[[0,52.6],[50,51.0]]},{"text":"점","startMs":20450,"endMs":20860,"pitchMidi":53,"pitchPoints":[[0,53.2],[350,52.8]]},{"text":"점","startMs":20860,"endMs":21300,"pitchMidi":54},{"text":"줄","startMs":21300,"endMs":21750,"pitchMidi":56,"pitchPoints":[[0,55.6],[50,54.6],[100,54.2],[200,55.0],[250,56.0]]},{"text":"고","startMs":21750,"endMs":22040,"pitchMidi":54,"pitchPoints":[[0,54.8],[50,54.2],[100,53.8]]}]},{"section":"verse1","text":"한숨만 길어져요","startMs":23230,"endMs":25400,"restAfterMs":1210,"syllables":[{"text":"한","startMs":23230,"endMs":23570,"pitchMidi":54,"pitchPoints":[[0,53.6],[150,51.2],[200,53.0],[250,51.2],[300,54.0]]},{"text":"숨","startMs":23570,"endMs":23960,"pitchMidi":51,"pitchPoints":[[50,53.8],[150,51.0],[300,52.2]]},{"text":"만","startMs":23960,"endMs":24280,"pitchMidi":54},{"text":"길","startMs":24280,"endMs":24570,"pitchMidi":56,"pitchPoints":[[0,53.8],[100,56.0]]},{"text":"어","startMs":24570,"endMs":24760,"pitchMidi":56,"pitchPoints":[[0,56.0],[150,53.8]]},{"text":"져","startMs":24760,"endMs":25170,"pitchMidi":58,"pitchPoints":[[0,58.8],[50,56.2],[150,56.8],[200,57.8],[400,56.8]]},{"text":"요","startMs":25170,"endMs":25400,"pitchMidi":51,"pitchPoints":[[50,51.6],[100,51.0]]}]},{"section":"verse1","text":"소란한 하룰 지나","startMs":26610,"endMs":28980,"restAfterMs":1110,"syllables":[{"text":"소","startMs":26610,"endMs":26870,"pitchMidi":49,"pitchPoints":[[50,47.0],[150,49.0]]},{"text":"란","startMs":26870,"endMs":27040,"pitchMidi":49,"pitchPoints":[[0,49.6],[50,49.0]]},{"text":"한","startMs":27040,"endMs":27250,"pitchMidi":49},{"text":"하","startMs":27250,"endMs":27740,"pitchMidi":59,"pitchPoints":[[0,61.0],[50,59.2],[100,60.6],[150,56.8],[200,57.2],[250,58.0],[300,58.8]]},{"text":"룰","startMs":27740,"endMs":28040,"pitchMidi":58},{"text":"지","startMs":28040,"endMs":28530,"pitchMidi":56,"pitchPoints":[[50,57.8],[100,56.0],[150,55.4],[200,56.2]]},{"text":"나","startMs":28530,"endMs":28980,"pitchMidi":58,"pitchPoints":[[0,56.0],[200,56.4],[250,57.8]]}]},{"section":"verse1","text":"집으로 돌아올 때면","startMs":30090,"endMs":32680,"restAfterMs":800,"syllables":[{"text":"집","startMs":30090,"endMs":30460,"pitchMidi":58,"pitchPoints":[[200,56.6],[250,58.0]]},{"text":"으","startMs":30460,"endMs":30700,"pitchMidi":56,"pitchPoints":[[0,57.6],[50,56.2]]},{"text":"로","startMs":30700,"endMs":30970,"pitchMidi":58,"pitchPoints":[[0,56.0],[50,59.8],[100,58.0]]},{"text":"돌","startMs":30970,"endMs":31260,"pitchMidi":58},{"text":"아","startMs":31260,"endMs":31520,"pitchMidi":61,"pitchPoints":[[100,58.6],[150,60.8],[200,61.2]]},{"text":"올","startMs":31520,"endMs":31830,"pitchMidi":61,"pitchPoints":[[0,61.0],[100,60.6],[150,61.0],[300,60.4]]},{"text":"때","startMs":31830,"endMs":32230,"pitchMidi":63,"pitchPoints":[[0,62.8],[50,61.2],[200,62.0],[250,63.0]]},{"text":"면","startMs":32230,"endMs":32680,"pitchMidi":58,"pitchPoints":[[50,58.4],[100,58.0]]}]},{"section":"verse1","text":"참았던 마음들이","startMs":33480,"endMs":35390,"restAfterMs":1520,"syllables":[{"text":"참","startMs":33480,"endMs":33670,"pitchMidi":56,"pitchPoints":[[50,57.0],[100,56.2]]},{"text":"았","startMs":33670,"endMs":33930,"pitchMidi":58,"pitchPoints":[[0,56.2],[50,57.6],[100,58.0]]},{"text":"던","startMs":33930,"endMs":34170,"pitchMidi":56,"pitchPoints":[[0,56.8],[50,55.8],[100,56.2]]},{"text":"마","startMs":34170,"endMs":34350,"pitchMidi":56},{"text":"음","startMs":34350,"endMs":34490,"pitchMidi":58,"pitchPoints":[[0,57.0],[50,58.0]]},{"text":"들","startMs":34490,"endMs":34970,"pitchMidi":56,"pitchPoints":[[0,58.0],[100,57.4],[150,56.4],[200,56.0]]},{"text":"이","startMs":34970,"endMs":35390,"pitchMidi":58,"pitchPoints":[[50,59.2],[100,56.8],[150,56.2],[250,57.8]]}]},{"section":"verse1","text":"문 앞에 서 있어요","startMs":36910,"endMs":39170,"restAfterMs":2190,"syllables":[{"text":"문","startMs":36910,"endMs":37140,"pitchMidi":54},{"text":"앞","startMs":37140,"endMs":37370,"pitchMidi":54},{"text":"에","startMs":37370,"endMs":37670,"pitchMidi":54,"pitchPoints":[[0,53.6],[50,54.2]]},{"text":"서","startMs":37670,"endMs":38030,"pitchMidi":54,"pitchPoints":[[0,53.8],[50,54.4],[100,54.0],[200,55.4],[250,56.0]]},{"text":"있","startMs":38030,"endMs":38380,"pitchMidi":56,"pitchPoints":[[0,55.4],[50,54.2],[150,55.8],[300,54.0]]},{"text":"어","startMs":38380,"endMs":38900,"pitchMidi":53,"pitchPoints":[[0,54.0],[100,53.2]]},{"text":"요","startMs":38900,"endMs":39170,"pitchMidi":54,"pitchPoints":[[0,53.0],[50,54.0]]}]},{"section":"chorus1","text":"꿈꾸던 어른이 되었나요?","startMs":41360,"endMs":46140,"restAfterMs":2040,"syllables":[{"text":"꿈","startMs":41360,"endMs":41780,"pitchMidi":61,"pitchPoints":[[50,61.4],[150,61.0]]},{"text":"꾸","startMs":41780,"endMs":42090,"pitchMidi":66},{"text":"던","startMs":42090,"endMs":42680,"pitchMidi":68,"pitchPoints":[[0,66.4],[50,68.2],[150,67.8],[250,68.2]]},{"text":"어","startMs":42680,"endMs":43070,"pitchMidi":70,"pitchPoints":[[0,68.0],[50,69.0],[100,69.8]]},{"text":"른","startMs":43070,"endMs":43540,"pitchMidi":61,"pitchPoints":[[50,60.8],[100,61.2]]},{"text":"이","startMs":43540,"endMs":43990,"pitchMidi":70,"pitchPoints":[[100,68.0],[150,68.4],[250,70.0]]},{"text":"되","startMs":43990,"endMs":44510,"pitchMidi":68,"pitchPoints":[[0,66.0],[50,68.0],[500,67.2]]},{"text":"었","startMs":44510,"endMs":45200,"pitchMidi":65,"pitchPoints":[[0,67.0],[50,66.4],[100,65.8],[150,65.0]]},{"text":"나","startMs":45200,"endMs":45620,"pitchMidi":65},{"text":"요","startMs":45620,"endMs":46140,"pitchMidi":66,"pitchPoints":[[0,65.0],[150,66.0]]}]},{"section":"chorus1","text":"어릴 적 몰랐던 고민들이","startMs":48180,"endMs":52700,"restAfterMs":2310,"syllables":[{"text":"어","startMs":48180,"endMs":48500,"pitchMidi":61,"pitchPoints":[[0,63.0],[50,61.2],[200,62.0],[250,62.6]]},{"text":"릴","startMs":48500,"endMs":49030,"pitchMidi":63,"pitchPoints":[[0,63.0],[300,62.4],[350,62.0],[400,61.2]]},{"text":"적","startMs":49030,"endMs":49500,"pitchMidi":61,"pitchPoints":[[50,61.2],[200,60.8],[250,61.4],[300,60.6],[350,61.2],[400,60.8]]},{"text":"몰","startMs":49500,"endMs":49970,"pitchMidi":63,"pitchPoints":[[0,60.8],[50,61.2],[150,62.4],[200,63.0]]},{"text":"랐","startMs":49970,"endMs":50280,"pitchMidi":66,"pitchPoints":[[0,63.4],[50,64.0],[100,65.6],[150,66.0]]},{"text":"던","startMs":50280,"endMs":50790,"pitchMidi":66,"pitchPoints":[[100,66.0],[300,65.6],[350,66.4],[450,65.6]]},{"text":"고","startMs":50790,"endMs":51400,"pitchMidi":65,"pitchPoints":[[0,66.0],[50,63.2],[200,64.2],[250,65.0],[500,64.2],[600,62.8]]},{"text":"민","startMs":51400,"endMs":51780,"pitchMidi":61,"pitchPoints":[[0,61.8],[50,61.0],[300,60.6]]},{"text":"들","startMs":51780,"endMs":52030,"pitchMidi":61,"pitchPoints":[[0,61.4],[50,60.8],[100,61.2],[200,60.8]]},{"text":"이","startMs":52030,"endMs":52700,"pitchMidi":58,"pitchPoints":[[0,60.8],[50,57.8],[300,59.2],[350,58.2],[600,57.8]]}]},{"section":"chorus1","text":"하나 둘씩 어깨에","startMs":55010,"endMs":58300,"restAfterMs":260,"syllables":[{"text":"하","startMs":55010,"endMs":55210,"pitchMidi":56,"pitchPoints":[[0,58.0],[50,56.0]]},{"text":"나","startMs":55210,"endMs":55840,"pitchMidi":58,"pitchPoints":[[0,57.4],[50,58.0],[350,57.6],[400,58.4],[500,57.6],[550,58.4],[600,57.6]]},{"text":"둘","startMs":55840,"endMs":56220,"pitchMidi":61,"pitchPoints":[[50,58.4],[100,59.2],[150,60.0],[250,61.0]]},{"text":"씩","startMs":56220,"endMs":56710,"pitchMidi":59,"pitchPoints":[[0,61.0],[100,60.2],[150,59.2]]},{"text":"어","startMs":56710,"endMs":57110,"pitchMidi":59,"pitchPoints":[[50,59.2],[150,58.6],[200,59.4],[250,58.8],[350,59.2]]},{"text":"깨","startMs":57110,"endMs":57410,"pitchMidi":59},{"text":"에","startMs":57410,"endMs":58300,"pitchMidi":65,"pitchPoints":[[0,63.2],[50,64.2],[200,65.0],[250,66.0],[450,65.6],[500,65.2],[600,64.8],[700,65.2],[750,64.4],[850,65.8]]}]},{"section":"chorus1","text":"조용히 내려앉아","startMs":58560,"endMs":62210,"restAfterMs":790,"syllables":[{"text":"조","startMs":58560,"endMs":59030,"pitchMidi":65,"pitchPoints":[[100,64.6],[150,65.0]]},{"text":"용","startMs":59030,"endMs":59410,"pitchMidi":63,"pitchPoints":[[0,65.0],[50,63.0],[200,62.4],[250,63.4],[300,62.8]]},{"text":"히","startMs":59410,"endMs":59870,"pitchMidi":61,"pitchPoints":[[0,63.2],[50,62.4],[100,61.0],[400,60.6],[450,59.8]]},{"text":"내","startMs":59870,"endMs":60200,"pitchMidi":58,"pitchPoints":[[0,59.0],[50,58.6],[100,58.0]]},{"text":"려","startMs":60200,"endMs":60500,"pitchMidi":58,"pitchPoints":[[0,57.8],[100,58.6],[150,57.6],[250,58.4]]},{"text":"앉","startMs":60500,"endMs":60990,"pitchMidi":65,"pitchPoints":[[0,64.8],[100,63.0],[150,64.0],[200,65.0]]},{"text":"아","startMs":60990,"endMs":62210,"pitchMidi":66,"pitchPoints":[[50,66.4],[150,65.8],[550,65.2],[600,64.8],[650,64.4],[700,63.4],[900,66.0],[1000,63.2]]}]},{"section":"chorus1","text":"나를 짓누르네요","startMs":63000,"endMs":68130,"restAfterMs":430,"syllables":[{"text":"나","startMs":63000,"endMs":63780,"pitchMidi":68,"pitchPoints":[[100,65.8],[150,66.2],[300,67.0],[350,67.8],[700,67.0],[750,66.2]]},{"text":"를","startMs":63780,"endMs":64260,"pitchMidi":66,"pitchPoints":[[0,66.0],[250,65.6],[350,66.4],[400,65.6],[450,66.2]]},{"text":"짓","startMs":64260,"endMs":64680,"pitchMidi":66,"pitchPoints":[[0,66.2],[50,68.0],[100,66.4],[200,66.0]]},{"text":"누","startMs":64680,"endMs":65080,"pitchMidi":66,"pitchPoints":[[0,66.0],[300,65.4],[350,65.0]]},{"text":"르","startMs":65080,"endMs":65570,"pitchMidi":63,"pitchPoints":[[0,63.6],[50,63.0],[250,62.4],[300,63.2],[350,62.4],[450,63.2]]},{"text":"네","startMs":65570,"endMs":65900,"pitchMidi":63,"pitchPoints":[[0,63.0],[50,62.6],[100,64.0],[200,64.8]]},{"text":"요","startMs":65900,"endMs":68130,"pitchMidi":65,"pitchPoints":[[0,66.0],[200,65.4],[300,65.0],[2050,64.6],[2150,64.0]]}]},{"section":"chorus1","text":"꿈꾸던 어른이 된 걸까요?","startMs":68560,"endMs":73350,"restAfterMs":1920,"syllables":[{"text":"꿈","startMs":68560,"endMs":68960,"pitchMidi":61},{"text":"꾸","startMs":68960,"endMs":69210,"pitchMidi":66,"pitchPoints":[[0,65.0],[50,64.6],[100,65.4],[150,66.0]]},{"text":"던","startMs":69210,"endMs":69770,"pitchMidi":68,"pitchPoints":[[0,66.2],[50,65.8],[150,68.0]]},{"text":"어","startMs":69770,"endMs":70170,"pitchMidi":70,"pitchPoints":[[0,68.0],[100,69.0],[150,69.8],[350,69.0]]},{"text":"른","startMs":70170,"endMs":70610,"pitchMidi":61,"pitchPoints":[[0,63.2],[50,61.0]]},{"text":"이","startMs":70610,"endMs":71060,"pitchMidi":70,"pitchPoints":[[150,67.4],[200,68.0],[300,69.8]]},{"text":"된","startMs":71060,"endMs":71530,"pitchMidi":68,"pitchPoints":[[0,68.0],[50,66.2],[150,68.0]]},{"text":"걸","startMs":71530,"endMs":72110,"pitchMidi":65,"pitchPoints":[[0,67.2],[50,66.4],[150,65.4],[200,65.0]]},{"text":"까","startMs":72110,"endMs":72510,"pitchMidi":65},{"text":"요","startMs":72510,"endMs":73350,"pitchMidi":66,"pitchPoints":[[0,65.0],[300,65.4],[400,66.2],[450,65.6],[550,66.0],[650,65.6],[700,66.2],[800,65.6]]}]},{"section":"chorus1","text":"가끔은 무너지는 새벽 밤에도","startMs":75270,"endMs":80630,"restAfterMs":970,"syllables":[{"text":"가","startMs":75270,"endMs":75710,"pitchMidi":66,"pitchPoints":[[50,68.2],[150,64.0],[250,65.8]]},{"text":"끔","startMs":75710,"endMs":76100,"pitchMidi":66,"pitchPoints":[[100,66.0],[200,65.6],[250,66.2],[300,65.6],[350,66.2]]},{"text":"은","startMs":76100,"endMs":76430,"pitchMidi":66,"pitchPoints":[[0,66.4],[50,65.6],[100,66.0]]},{"text":"무","startMs":76430,"endMs":77040,"pitchMidi":73,"pitchPoints":[[50,72.8],[250,74.4],[300,75.0]]},{"text":"너","startMs":77040,"endMs":77440,"pitchMidi":75,"pitchPoints":[[0,75.2],[100,74.8],[150,75.2],[250,74.8],[300,75.2]]},{"text":"지","startMs":77440,"endMs":77830,"pitchMidi":75,"pitchPoints":[[0,74.8],[50,74.2],[100,73.4],[150,74.0],[200,75.0],[300,74.0],[350,73.6]]},{"text":"는","startMs":77830,"endMs":78140,"pitchMidi":75,"pitchPoints":[[0,73.4],[50,74.8],[200,73.6],[250,75.0]]},{"text":"새","startMs":78140,"endMs":78510,"pitchMidi":75,"pitchPoints":[[50,73.4],[150,72.6],[200,73.2],[250,72.6],[350,73.4]]},{"text":"벽","startMs":78510,"endMs":78920,"pitchMidi":68},{"text":"밤","startMs":78920,"endMs":79370,"pitchMidi":68,"pitchPoints":[[0,68.0],[300,67.6],[350,66.2]]},{"text":"에","startMs":79370,"endMs":79690,"pitchMidi":66},{"text":"도","startMs":79690,"endMs":80630,"pitchMidi":70,"pitchPoints":[[0,70.0],[600,69.4],[650,70.2]]}]},{"section":"chorus1","text":"겨우 겨우 버티는","startMs":81600,"endMs":85280,"restAfterMs":660,"syllables":[{"text":"겨","startMs":81600,"endMs":82090,"pitchMidi":66,"pitchPoints":[[0,66.0],[150,63.2],[200,63.8],[300,65.0],[350,66.0]]},{"text":"우","startMs":82090,"endMs":82440,"pitchMidi":68,"pitchPoints":[[0,66.0],[50,66.4],[150,68.2],[200,67.6],[250,68.4],[300,67.4]]},{"text":"겨","startMs":82440,"endMs":82770,"pitchMidi":68,"pitchPoints":[[0,68.2],[100,70.0],[150,66.2],[200,68.0]]},{"text":"우","startMs":82770,"endMs":83210,"pitchMidi":70,"pitchPoints":[[0,68.2],[50,69.8]]},{"text":"버","startMs":83210,"endMs":84120,"pitchMidi":71,"pitchPoints":[[0,70.0],[200,68.4],[250,70.0],[400,70.8],[700,70.0],[800,71.0]]},{"text":"티","startMs":84120,"endMs":84620,"pitchMidi":63,"pitchPoints":[[50,63.0],[150,63.8],[200,63.0]]},{"text":"는","startMs":84620,"endMs":85280,"pitchMidi":65,"pitchPoints":[[0,63.0],[50,64.0],[100,65.2],[150,64.6],[250,65.2],[350,64.6],[400,65.2],[450,64.8],[500,65.2]]}]},{"section":"chorus1","text":"작은 모난 나를","startMs":85940,"endMs":88520,"restAfterMs":790,"syllables":[{"text":"작","startMs":85940,"endMs":86290,"pitchMidi":66,"pitchPoints":[[0,64.0],[100,64.4],[150,65.2],[200,66.0]]},{"text":"은","startMs":86290,"endMs":86800,"pitchMidi":68,"pitchPoints":[[0,66.0],[50,68.0],[100,68.4],[150,67.6],[200,68.2],[300,67.8],[350,68.2],[450,67.8]]},{"text":"모","startMs":86800,"endMs":87280,"pitchMidi":70,"pitchPoints":[[0,68.0],[150,69.8]]},{"text":"난","startMs":87280,"endMs":87530,"pitchMidi":73,"pitchPoints":[[0,70.2],[50,72.4],[100,73.0]]},{"text":"나","startMs":87530,"endMs":88020,"pitchMidi":65},{"text":"를","startMs":88020,"endMs":88520,"pitchMidi":66,"pitchPoints":[[0,65.0],[50,66.2],[150,65.6],[200,66.2],[300,65.6],[350,66.4],[450,65.6]]}]},{"section":"chorus1","text":"어른이라 부를 수 있을까요?","startMs":89310,"endMs":94110,"restAfterMs":15400,"syllables":[{"text":"어","startMs":89310,"endMs":89590,"pitchMidi":66,"pitchPoints":[[0,64.0],[100,65.8]]},{"text":"른","startMs":89590,"endMs":89820,"pitchMidi":66,"pitchPoints":[[0,66.2],[100,65.6],[150,66.2]]},{"text":"이","startMs":89820,"endMs":90110,"pitchMidi":66,"pitchPoints":[[0,65.8],[50,66.2],[100,65.8]]},{"text":"라","startMs":90110,"endMs":90610,"pitchMidi":63,"pitchPoints":[[50,64.6],[100,63.2]]},{"text":"부","startMs":90610,"endMs":91000,"pitchMidi":63,"pitchPoints":[[0,63.2],[50,62.6],[100,63.2],[200,62.6],[250,63.2]]},{"text":"를","startMs":91000,"endMs":91260,"pitchMidi":66,"pitchPoints":[[0,63.2],[50,66.0]]},{"text":"수","startMs":91260,"endMs":91880,"pitchMidi":70,"pitchPoints":[[100,68.4],[150,70.2],[500,68.0]]},{"text":"있","startMs":91880,"endMs":92430,"pitchMidi":68,"pitchPoints":[[0,68.4],[100,67.6],[150,68.4],[250,67.4],[300,68.4],[350,67.8],[400,66.2],[450,65.8]]},{"text":"을","startMs":92430,"endMs":93100,"pitchMidi":65,"pitchPoints":[[0,66.0],[300,65.0]]},{"text":"까","startMs":93100,"endMs":93410,"pitchMidi":65},{"text":"요","startMs":93410,"endMs":94110,"pitchMidi":66,"pitchPoints":[[0,65.6],[50,66.2],[100,65.8],[400,66.2],[450,65.6],[550,66.2],[650,65.6]]}]},{"section":"verse2","text":"어린 나는","startMs":109510,"endMs":110840,"restAfterMs":680,"syllables":[{"text":"어","startMs":109510,"endMs":109810,"pitchMidi":49},{"text":"린","startMs":109810,"endMs":110050,"pitchMidi":49,"pitchPoints":[[0,48.8],[100,46.2]]},{"text":"나","startMs":110050,"endMs":110300,"pitchMidi":46},{"text":"는","startMs":110300,"endMs":110840,"pitchMidi":49,"pitchPoints":[[0,46.4],[50,47.4],[100,48.4],[150,48.8],[350,47.2],[500,46.2]]}]},{"section":"verse2","text":"더 멀리 갈 줄 알았죠","startMs":111520,"endMs":114020,"restAfterMs":1020,"syllables":[{"text":"더","startMs":111520,"endMs":111710,"pitchMidi":46,"pitchPoints":[[0,45.2],[50,46.0]]},{"text":"멀","startMs":111710,"endMs":112080,"pitchMidi":49,"pitchPoints":[[0,48.2],[50,49.0],[200,48.6],[250,46.8]]},{"text":"리","startMs":112080,"endMs":112550,"pitchMidi":49,"pitchPoints":[[50,48.6],[100,49.0]]},{"text":"갈","startMs":112550,"endMs":112780,"pitchMidi":46},{"text":"줄","startMs":112780,"endMs":113010,"pitchMidi":49,"pitchPoints":[[0,46.4],[50,48.6],[100,49.0]]},{"text":"알","startMs":113010,"endMs":113210,"pitchMidi":49},{"text":"았","startMs":113210,"endMs":113580,"pitchMidi":54,"pitchPoints":[[50,51.4],[100,52.8],[150,54.0]]},{"text":"죠","startMs":113580,"endMs":114020,"pitchMidi":53,"pitchPoints":[[50,54.0],[100,52.8]]}]},{"section":"verse2","text":"울지 않는 얼굴로","startMs":115040,"endMs":117270,"restAfterMs":1290,"syllables":[{"text":"울","startMs":115040,"endMs":115340,"pitchMidi":53},{"text":"지","startMs":115340,"endMs":115560,"pitchMidi":51},{"text":"않","startMs":115560,"endMs":115880,"pitchMidi":53,"pitchPoints":[[0,51.2],[50,51.8],[100,52.8]]},{"text":"는","startMs":115880,"endMs":116160,"pitchMidi":51,"pitchPoints":[[0,52.6],[50,51.2]]},{"text":"얼","startMs":116160,"endMs":116580,"pitchMidi":53,"pitchPoints":[[0,51.2],[50,52.6],[100,53.0],[400,52.4]]},{"text":"굴","startMs":116580,"endMs":116770,"pitchMidi":53,"pitchPoints":[[0,52.8],[50,53.6],[100,53.0]]},{"text":"로","startMs":116770,"endMs":117270,"pitchMidi":54,"pitchPoints":[[0,53.2],[50,54.0]]}]},{"section":"verse2","text":"커갈 줄 알았죠","startMs":118560,"endMs":120760,"restAfterMs":1220,"syllables":[{"text":"커","startMs":118560,"endMs":118830,"pitchMidi":51,"pitchPoints":[[50,52.4],[100,50.8]]},{"text":"갈","startMs":118830,"endMs":119230,"pitchMidi":54,"pitchPoints":[[0,51.2],[50,52.6],[100,52.2],[150,52.6],[200,53.6],[250,54.0],[350,52.2]]},{"text":"줄","startMs":119230,"endMs":119520,"pitchMidi":51},{"text":"알","startMs":119520,"endMs":119930,"pitchMidi":49,"pitchPoints":[[0,51.0],[100,49.0]]},{"text":"았","startMs":119930,"endMs":120430,"pitchMidi":51,"pitchPoints":[[0,49.0],[150,50.4],[200,50.8]]},{"text":"죠","startMs":120430,"endMs":120760,"pitchMidi":47,"pitchPoints":[[50,47.0],[150,44.8],[200,47.2]]}]},{"section":"verse2","text":"그런데 아직도 난","startMs":121980,"endMs":124130,"restAfterMs":870,"syllables":[{"text":"그","startMs":121980,"endMs":122270,"pitchMidi":54},{"text":"런","startMs":122270,"endMs":122470,"pitchMidi":58,"pitchPoints":[[0,57.4],[50,55.4],[100,56.8],[150,58.4]]},{"text":"데","startMs":122470,"endMs":122940,"pitchMidi":59,"pitchPoints":[[0,58.8],[200,59.2],[450,58.4]]},{"text":"아","startMs":122940,"endMs":123190,"pitchMidi":58,"pitchPoints":[[0,58.0],[150,57.0],[200,59.2]]},{"text":"직","startMs":123190,"endMs":123420,"pitchMidi":58,"pitchPoints":[[0,59.0],[200,58.0]]},{"text":"도","startMs":123420,"endMs":123790,"pitchMidi":61,"pitchPoints":[[50,59.0],[200,60.8]]},{"text":"난","startMs":123790,"endMs":124130,"pitchMidi":58,"pitchPoints":[[0,58.8],[50,58.0]]}]},{"section":"verse2","text":"작은 말에 흔들려요","startMs":125000,"endMs":127660,"restAfterMs":680,"syllables":[{"text":"작","startMs":125000,"endMs":125200,"pitchMidi":56,"pitchPoints":[[0,58.0],[50,56.0]]},{"text":"은","startMs":125200,"endMs":125430,"pitchMidi":58,"pitchPoints":[[0,58.0],[200,57.0]]},{"text":"말","startMs":125430,"endMs":125650,"pitchMidi":56},{"text":"에","startMs":125650,"endMs":126000,"pitchMidi":58,"pitchPoints":[[0,56.6],[50,58.0]]},{"text":"흔","startMs":126000,"endMs":126340,"pitchMidi":58,"pitchPoints":[[0,57.4],[50,58.0]]},{"text":"들","startMs":126340,"endMs":126810,"pitchMidi":61},{"text":"려","startMs":126810,"endMs":127160,"pitchMidi":63,"pitchPoints":[[0,61.0],[100,62.2],[150,63.0]]},{"text":"요","startMs":127160,"endMs":127660,"pitchMidi":58,"pitchPoints":[[0,60.0],[50,58.0]]}]},{"section":"verse2","text":"그래도 무너지진","startMs":128340,"endMs":130560,"restAfterMs":1100,"syllables":[{"text":"그","startMs":128340,"endMs":128530,"pitchMidi":56,"pitchPoints":[[50,57.0],[100,56.2]]},{"text":"래","startMs":128530,"endMs":128790,"pitchMidi":58,"pitchPoints":[[0,56.0],[50,57.8]]},{"text":"도","startMs":128790,"endMs":129060,"pitchMidi":56,"pitchPoints":[[0,58.0],[50,56.2]]},{"text":"무","startMs":129060,"endMs":129380,"pitchMidi":58,"pitchPoints":[[0,56.0],[100,57.2],[150,58.0]]},{"text":"너","startMs":129380,"endMs":129910,"pitchMidi":56,"pitchPoints":[[0,57.2],[50,56.0]]},{"text":"지","startMs":129910,"endMs":130290,"pitchMidi":58,"pitchPoints":[[0,56.4],[50,56.0],[100,57.0],[150,58.0]]},{"text":"진","startMs":130290,"endMs":130560,"pitchMidi":51,"pitchPoints":[[0,49.0],[100,51.2]]}]},{"section":"verse2","text":"않으려 숨을 셔요","startMs":131660,"endMs":134040,"restAfterMs":2060,"syllables":[{"text":"않","startMs":131660,"endMs":131910,"pitchMidi":54},{"text":"으","startMs":131910,"endMs":132140,"pitchMidi":54},{"text":"려","startMs":132140,"endMs":132410,"pitchMidi":54},{"text":"숨","startMs":132410,"endMs":132790,"pitchMidi":56,"pitchPoints":[[0,56.0],[100,54.2],[200,54.6],[250,56.0]]},{"text":"을","startMs":132790,"endMs":133150,"pitchMidi":54,"pitchPoints":[[0,56.0],[50,54.2]]},{"text":"셔","startMs":133150,"endMs":133620,"pitchMidi":53},{"text":"요","startMs":133620,"endMs":134040,"pitchMidi":54,"pitchPoints":[[0,53.0],[100,54.0],[300,54.4],[400,53.2]]}]},{"section":"chorus2","text":"꿈꾸던 어른이 되었나요?","startMs":136100,"endMs":140950,"restAfterMs":1900,"syllables":[{"text":"꿈","startMs":136100,"endMs":136530,"pitchMidi":61,"pitchPoints":[[50,60.2],[100,61.0],[350,60.6],[400,61.0]]},{"text":"꾸","startMs":136530,"endMs":136840,"pitchMidi":66,"pitchPoints":[[50,66.4],[150,66.0]]},{"text":"던","startMs":136840,"endMs":137440,"pitchMidi":68,"pitchPoints":[[50,68.0],[150,67.6],[200,68.2]]},{"text":"어","startMs":137440,"endMs":137840,"pitchMidi":70,"pitchPoints":[[0,68.2],[50,70.0],[200,69.6]]},{"text":"른","startMs":137840,"endMs":138310,"pitchMidi":61,"pitchPoints":[[0,61.0],[450,62.2]]},{"text":"이","startMs":138310,"endMs":138770,"pitchMidi":70,"pitchPoints":[[0,70.0],[50,67.6],[100,68.0],[150,69.0],[200,70.0]]},{"text":"되","startMs":138770,"endMs":139300,"pitchMidi":68,"pitchPoints":[[0,67.8],[450,67.4]]},{"text":"었","startMs":139300,"endMs":140000,"pitchMidi":65,"pitchPoints":[[50,65.8],[100,65.0]]},{"text":"나","startMs":140000,"endMs":140420,"pitchMidi":65},{"text":"요","startMs":140420,"endMs":140950,"pitchMidi":66,"pitchPoints":[[0,65.8],[50,66.2],[100,65.8],[200,66.2]]}]},{"section":"chorus2","text":"어릴 적 몰랐던 고민들이","startMs":142850,"endMs":147450,"restAfterMs":2100,"syllables":[{"text":"어","startMs":142850,"endMs":143180,"pitchMidi":61,"pitchPoints":[[0,63.0],[50,61.0],[200,61.8],[250,62.4],[300,63.0]]},{"text":"릴","startMs":143180,"endMs":143720,"pitchMidi":63,"pitchPoints":[[0,63.0],[350,61.0],[450,63.0]]},{"text":"적","startMs":143720,"endMs":144190,"pitchMidi":61,"pitchPoints":[[0,63.0],[50,61.0],[150,60.6],[200,61.4],[300,60.6],[350,61.4],[400,60.6]]},{"text":"몰","startMs":144190,"endMs":144670,"pitchMidi":63,"pitchPoints":[[0,61.0],[100,61.6],[150,63.0]]},{"text":"랐","startMs":144670,"endMs":144990,"pitchMidi":66,"pitchPoints":[[0,63.8],[50,65.6],[100,66.0]]},{"text":"던","startMs":144990,"endMs":145510,"pitchMidi":66,"pitchPoints":[[0,66.2],[100,65.8],[150,65.4],[200,66.2],[350,65.6]]},{"text":"고","startMs":145510,"endMs":146130,"pitchMidi":65,"pitchPoints":[[0,63.0],[100,63.6],[150,64.8],[450,64.0],[500,63.4]]},{"text":"민","startMs":146130,"endMs":146510,"pitchMidi":61,"pitchPoints":[[0,61.0],[200,60.6],[300,61.2]]},{"text":"들","startMs":146510,"endMs":146770,"pitchMidi":61,"pitchPoints":[[0,60.8],[50,61.2],[200,63.0]]},{"text":"이","startMs":146770,"endMs":147450,"pitchMidi":58,"pitchPoints":[[0,56.0],[200,59.0],[250,58.0]]}]},{"section":"chorus2","text":"하나 둘씩 어깨에","startMs":149550,"endMs":152900,"restAfterMs":200,"syllables":[{"text":"하","startMs":149550,"endMs":149750,"pitchMidi":56,"pitchPoints":[[0,54.2],[100,55.6],[150,56.0]]},{"text":"나","startMs":149750,"endMs":150400,"pitchMidi":58,"pitchPoints":[[0,56.0],[50,56.8],[100,58.0],[400,57.6],[500,58.4],[550,57.4],[600,58.6]]},{"text":"둘","startMs":150400,"endMs":150780,"pitchMidi":61,"pitchPoints":[[100,58.2],[150,59.0],[250,59.4],[300,61.0]]},{"text":"씩","startMs":150780,"endMs":151280,"pitchMidi":59,"pitchPoints":[[0,61.0],[150,60.6],[200,59.0],[350,60.8],[400,60.4],[450,59.2]]},{"text":"어","startMs":151280,"endMs":151690,"pitchMidi":59,"pitchPoints":[[100,59.0],[150,58.6],[200,59.2],[300,58.4],[350,59.2]]},{"text":"깨","startMs":151690,"endMs":151990,"pitchMidi":59,"pitchPoints":[[0,58.6],[50,59.0]]},{"text":"에","startMs":151990,"endMs":152900,"pitchMidi":65,"pitchPoints":[[100,64.2],[200,65.0],[250,66.0],[500,65.2],[600,64.8],[650,65.2],[750,64.8],[800,65.4],[850,64.8]]}]},{"section":"chorus2","text":"조용히 내려앉아","startMs":153100,"endMs":156800,"restAfterMs":750,"syllables":[{"text":"조","startMs":153100,"endMs":153580,"pitchMidi":65,"pitchPoints":[[100,64.6],[200,65.0]]},{"text":"용","startMs":153580,"endMs":153960,"pitchMidi":63,"pitchPoints":[[0,65.0],[100,62.8],[150,63.2],[200,62.8],[250,63.2],[350,62.8]]},{"text":"히","startMs":153960,"endMs":154430,"pitchMidi":61,"pitchPoints":[[0,63.2],[100,61.0],[400,60.6],[450,59.6]]},{"text":"내","startMs":154430,"endMs":154760,"pitchMidi":58},{"text":"려","startMs":154760,"endMs":155070,"pitchMidi":58,"pitchPoints":[[0,57.8],[100,58.4],[150,57.4],[200,58.2],[300,57.4]]},{"text":"앉","startMs":155070,"endMs":155560,"pitchMidi":65,"pitchPoints":[[0,65.8],[50,66.8],[100,64.6],[200,65.2],[350,64.8]]},{"text":"아","startMs":155560,"endMs":156800,"pitchMidi":66,"pitchPoints":[[50,66.0],[450,65.4],[500,65.0],[600,64.4],[800,66.0],[950,63.2]]}]},{"section":"chorus2","text":"나를 짓누르네요","startMs":157550,"endMs":162550,"restAfterMs":850,"syllables":[{"text":"나","startMs":157550,"endMs":158310,"pitchMidi":68,"pitchPoints":[[50,66.2],[300,67.8],[650,67.0],[700,66.4]]},{"text":"를","startMs":158310,"endMs":158780,"pitchMidi":66,"pitchPoints":[[0,66.0],[250,65.6],[300,66.4],[400,65.4],[450,66.2]]},{"text":"짓","startMs":158780,"endMs":159190,"pitchMidi":66,"pitchPoints":[[0,66.2],[200,65.8],[250,66.2]]},{"text":"누","startMs":159190,"endMs":159580,"pitchMidi":66,"pitchPoints":[[0,66.0],[350,65.0]]},{"text":"르","startMs":159580,"endMs":160050,"pitchMidi":63,"pitchPoints":[[0,63.4],[50,63.0],[450,63.4]]},{"text":"네","startMs":160050,"endMs":160380,"pitchMidi":63,"pitchPoints":[[0,63.2],[50,62.8],[100,63.6],[150,64.0],[200,64.6],[250,65.2]]},{"text":"요","startMs":160380,"endMs":162550,"pitchMidi":65,"pitchPoints":[[0,66.0],[250,65.2],[2000,64.8],[2100,64.4]]}]},{"section":"chorus2","text":"꿈꾸던 어른이 된 걸까요?","startMs":163400,"endMs":168100,"restAfterMs":1500,"syllables":[{"text":"꿈","startMs":163400,"endMs":163790,"pitchMidi":61,"pitchPoints":[[0,61.0],[100,58.6],[150,61.2]]},{"text":"꾸","startMs":163790,"endMs":164040,"pitchMidi":66,"pitchPoints":[[0,68.2],[100,67.6],[150,68.4],[200,67.4]]},{"text":"던","startMs":164040,"endMs":164590,"pitchMidi":68,"pitchPoints":[[0,67.6],[50,68.4],[100,68.0],[300,69.2],[350,70.0],[500,68.8]]},{"text":"어","startMs":164590,"endMs":164980,"pitchMidi":70},{"text":"른","startMs":164980,"endMs":165410,"pitchMidi":61,"pitchPoints":[[0,61.0],[200,60.0],[250,61.2]]},{"text":"이","startMs":165410,"endMs":165850,"pitchMidi":70,"pitchPoints":[[0,70.0],[250,68.0]]},{"text":"된","startMs":165850,"endMs":166310,"pitchMidi":68,"pitchPoints":[[0,68.0],[150,67.2],[200,66.8],[250,68.0]]},{"text":"걸","startMs":166310,"endMs":166880,"pitchMidi":65},{"text":"까","startMs":166880,"endMs":167280,"pitchMidi":65},{"text":"요","startMs":167280,"endMs":168100,"pitchMidi":66,"pitchPoints":[[0,65.2],[50,66.2],[250,65.8],[300,65.4],[350,66.0],[450,65.4],[500,66.0]]}]},{"section":"chorus2","text":"가끔은 무너지는 새벽 밤에도","startMs":169600,"endMs":174800,"restAfterMs":1150,"syllables":[{"text":"가","startMs":169600,"endMs":170030,"pitchMidi":66,"pitchPoints":[[50,68.0],[200,63.8],[300,64.2],[350,66.0]]},{"text":"끔","startMs":170030,"endMs":170410,"pitchMidi":66,"pitchPoints":[[0,66.0],[250,65.6],[300,66.2]]},{"text":"은","startMs":170410,"endMs":170730,"pitchMidi":66,"pitchPoints":[[0,66.0],[50,66.4],[150,65.6],[200,66.6],[250,65.6]]},{"text":"무","startMs":170730,"endMs":171320,"pitchMidi":73,"pitchPoints":[[50,73.2],[150,71.6],[200,72.8],[350,73.6],[400,75.0]]},{"text":"너","startMs":171320,"endMs":171710,"pitchMidi":75,"pitchPoints":[[0,75.0],[200,74.6],[250,75.2],[350,74.4]]},{"text":"지","startMs":171710,"endMs":172080,"pitchMidi":75,"pitchPoints":[[0,75.6],[50,74.6],[100,75.2],[200,73.6],[250,73.2],[300,75.2]]},{"text":"는","startMs":172080,"endMs":172380,"pitchMidi":75,"pitchPoints":[[0,75.0],[50,73.8],[100,73.4],[150,74.4],[200,75.0]]},{"text":"새","startMs":172380,"endMs":172740,"pitchMidi":75,"pitchPoints":[[0,73.8],[50,73.4],[250,72.6],[300,73.4]]},{"text":"벽","startMs":172740,"endMs":173140,"pitchMidi":68,"pitchPoints":[[0,68.4],[200,67.6],[250,68.0]]},{"text":"밤","startMs":173140,"endMs":173580,"pitchMidi":68,"pitchPoints":[[0,68.2],[400,67.8]]},{"text":"에","startMs":173580,"endMs":173890,"pitchMidi":66,"pitchPoints":[[0,66.8],[50,66.0]]},{"text":"도","startMs":173890,"endMs":174800,"pitchMidi":70,"pitchPoints":[[0,68.0],[100,69.8],[250,69.4],[300,70.4],[350,70.0],[400,69.4],[600,70.0],[650,70.4],[700,69.6],[750,70.2]]}]},{"section":"chorus2","text":"겨우 겨우 버티는","startMs":175950,"endMs":179550,"restAfterMs":630,"syllables":[{"text":"겨","startMs":175950,"endMs":176430,"pitchMidi":66,"pitchPoints":[[150,63.6],[250,65.4],[350,66.0]]},{"text":"우","startMs":176430,"endMs":176770,"pitchMidi":68,"pitchPoints":[[0,66.0],[50,67.4],[100,68.2],[150,67.6],[200,68.0],[250,68.6],[300,67.6]]},{"text":"겨","startMs":176770,"endMs":177090,"pitchMidi":68},{"text":"우","startMs":177090,"endMs":177520,"pitchMidi":70},{"text":"버","startMs":177520,"endMs":178420,"pitchMidi":71,"pitchPoints":[[0,70.0],[350,70.4],[400,70.8],[750,68.2]]},{"text":"티","startMs":178420,"endMs":178900,"pitchMidi":63,"pitchPoints":[[150,62.8],[200,63.2]]},{"text":"는","startMs":178900,"endMs":179550,"pitchMidi":65,"pitchPoints":[[0,63.0],[50,64.2],[100,65.2],[150,64.6],[250,65.6],[300,64.4],[350,65.2],[450,64.4],[500,64.8]]}]},{"section":"chorus2","text":"작은 모난 나를","startMs":180180,"endMs":182900,"restAfterMs":520,"syllables":[{"text":"작","startMs":180180,"endMs":180550,"pitchMidi":66,"pitchPoints":[[0,65.2],[50,66.2],[100,63.6],[150,64.0],[200,65.2],[250,66.0]]},{"text":"은","startMs":180550,"endMs":181090,"pitchMidi":68,"pitchPoints":[[0,66.0],[100,68.2],[150,67.6],[250,68.4],[300,67.6],[350,68.2],[450,67.4],[500,68.0]]},{"text":"모","startMs":181090,"endMs":181590,"pitchMidi":70,"pitchPoints":[[0,68.0],[100,68.6],[150,70.0],[450,71.0]]},{"text":"난","startMs":181590,"endMs":181860,"pitchMidi":73,"pitchPoints":[[0,71.6],[50,73.0],[250,72.0]]},{"text":"나","startMs":181860,"endMs":182370,"pitchMidi":65,"pitchPoints":[[0,64.8],[50,65.4],[100,65.0],[450,66.0]]},{"text":"를","startMs":182370,"endMs":182900,"pitchMidi":66,"pitchPoints":[[0,66.4],[50,65.6],[100,66.4],[200,65.4],[250,66.4],[350,65.4],[400,66.4],[450,66.8],[500,65.8]]}]},{"section":"chorus2","text":"어른이라 부를 수 있을까요?","startMs":183420,"endMs":188420,"restAfterMs":null,"syllables":[{"text":"어","startMs":183420,"endMs":183710,"pitchMidi":66,"pitchPoints":[[150,63.6],[200,64.2],[250,65.2]]},{"text":"른","startMs":183710,"endMs":183950,"pitchMidi":66,"pitchPoints":[[0,66.0],[150,66.4],[200,65.6]]},{"text":"이","startMs":183950,"endMs":184250,"pitchMidi":66,"pitchPoints":[[0,65.6],[50,66.6],[100,65.6],[150,66.2],[250,65.8]]},{"text":"라","startMs":184250,"endMs":184770,"pitchMidi":63,"pitchPoints":[[100,65.8],[150,65.2],[200,63.0],[500,62.6]]},{"text":"부","startMs":184770,"endMs":185180,"pitchMidi":63,"pitchPoints":[[0,62.6],[50,63.6],[100,62.4],[200,63.8],[250,62.4],[300,62.8]]},{"text":"를","startMs":185180,"endMs":185450,"pitchMidi":66,"pitchPoints":[[50,64.6],[100,66.0]]},{"text":"수","startMs":185450,"endMs":186100,"pitchMidi":70,"pitchPoints":[[50,67.2],[100,67.6],[150,70.0],[500,68.2],[550,67.8]]},{"text":"있","startMs":186100,"endMs":186670,"pitchMidi":68,"pitchPoints":[[0,68.2],[50,67.6],[100,68.2],[200,67.6],[300,68.2],[400,66.2],[450,65.8]]},{"text":"을","startMs":186670,"endMs":187370,"pitchMidi":65,"pitchPoints":[[250,65.2],[450,64.6],[550,65.0]]},{"text":"까","startMs":187370,"endMs":187690,"pitchMidi":65,"pitchPoints":[[0,65.0],[250,65.8],[300,66.2]]},{"text":"요","startMs":187690,"endMs":188420,"pitchMidi":66,"pitchPoints":[[0,66.0],[50,65.4],[100,66.2],[200,65.4],[250,66.0],[350,65.6],[400,66.0],[450,66.4],[500,65.6],[550,66.0]]}]}]},base="꿈꾸던 어른이 되었나요__머무르_꿈꾸던 어른이 되었나요_(2)";
+const $=id=>document.getElementById(id), el=(tag,c='',s='')=>{let e=document.createElement(tag);e.className=c;e.textContent=s;return e};
+const icons={pen:'M14 5l5 5M4 20l5-1L21 7l-5-5L4 14z',music:'M9 18V5l12-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0M21 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0',list:'M8 6h13M8 12h13M8 18h13M3 6h.5M3 12h.5M3 18h.5',tune:'M3 6h5m4 0h9M3 12h11m4 0h3M3 18h3m4 0h11M8 4v4m8 2v4M8 16v4',down:'M12 3v12M6 9l6 6 6-6M4 16v5h16v-5',full:'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5',home:'M5 5v14M19 5L8 12l11 7z',folder:'M3 6h7l2 3h9v11H3z',play:'M6 4v16l13-8z',pause:'M8 5v14M16 5v14'};
+const icon=k=>'<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="'+(k==='play'?'currentColor':'none')+'" stroke="currentColor" stroke-width="'+(k==='pause'?4:2)+'" stroke-linecap="round" stroke-linejoin="round"><path d="'+icons[k]+'"/></svg>';
+document.querySelectorAll('[data-icon]').forEach(b=>b.insertAdjacentHTML('afterbegin',icon(b.dataset.icon)));
+document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
+let timer;function toast(s){clearTimeout(timer);$('toast').hidden=false;$('toast').textContent=s;timer=setTimeout(()=>$('toast').hidden=true,3700)}
+const pure=s=>s.normalize('NFC'), stem=f=>pure(f.name.replace(/\.[^.]+$/,'')),clone=x=>JSON.parse(JSON.stringify(x)),time=t=>String(Math.floor(t/60000)).padStart(2,'0')+':'+String(Math.floor(t/1000)%60).padStart(2,'0'),pitch=m=>['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'][m%12]+(Math.floor(m/12)-1);
+const lib=new Map([[base,seed]]),audioFiles=new Map(),key='singmap.v1';
+function valid(d){
+ if(!d||typeof d.title!=='string'||!Array.isArray(d.lines)||!d.lines.length||d.lines.length>500||!Number.isFinite(d.durationMs)||!Array.isArray(d.beatTimesMs)||d.beatTimesMs.length<2||!d.beatTimesMs.every((v,i,a)=>Number.isFinite(v)&&v>=0&&v<=d.durationMs&&(!i||v>a[i-1])))return false;
+ let end=0;return d.lines.every(l=>typeof l.text==='string'&&Array.isArray(l.syllables)&&l.syllables.length&&l.startMs===l.syllables[0].startMs&&l.endMs===l.syllables.at(-1).endMs&&l.syllables.every(s=>{
+ let yes=typeof s.text==='string'&&Number.isFinite(s.startMs)&&Number.isFinite(s.endMs)&&s.startMs>=end&&s.startMs<s.endMs&&s.endMs<=d.durationMs&&Number.isInteger(s.pitchMidi)&&s.pitchMidi>0&&s.pitchMidi<128&&(!s.pitchPoints||Array.isArray(s.pitchPoints)&&s.pitchPoints.every(p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite)));end=s.endMs;return yes}))
+}
+let id=base,song,rows=[],pos=0,playing=false,origin=0,frame=0,aud=null,token=0,active=-1,idx=0,sel=0,historyList=[],notes=[],ticks=[],syIndex=-1,baseStart=0,baseDur=0;
+try{let saved=JSON.parse(localStorage.getItem(key));if(saved){for(const [k,v] of saved.tracks)if(valid(v))lib.set(k,v);if(lib.has(saved.id))id=saved.id}}catch{}
+function persist(){try{localStorage.setItem(key,JSON.stringify({tracks:[...lib],id}));$('saveInfo').textContent='기기에 저장됨'}catch{$('saveInfo').textContent='JSON 저장 필요'}}
+function sync(d){d.lines.forEach((l,i)=>{l.startMs=l.syllables[0].startMs;l.endMs=l.syllables.at(-1).endMs});d.firstLyricMs=d.lines[0].startMs;d.lines.forEach((l,i)=>l.restAfterMs=d.lines[i+1]?d.lines[i+1].startMs-l.endMs:null)}
+function head(){$('title').textContent=song.title;$('artist').textContent=song.artist||'';document.title=song.title+' · SingMap';$('sound').classList.toggle('yes',!!aud);$('sound').innerHTML=icon('music')+(aud?'MP3 연결됨':'MP3 연결');$('duration').textContent=time(song.durationMs);$('seek').max=song.durationMs;$('count').textContent=song.lines.length+'줄'}
+function change(k){
+ stop();if(aud){URL.revokeObjectURL(aud.src);aud=null}id=k;song=lib.get(id);sync(song);historyList=[];pos=song.firstLyricMs;
+ if(audioFiles.has(k)){let a=aud=new Audio(URL.createObjectURL(audioFiles.get(k)));a.onloadedmetadata=()=>{if(a===aud&&Math.abs(a.duration*1000-song.durationMs)>2000)toast('MP3 길이가 달라요. 같은 버전인지 확인해 주세요.')};a.onerror=()=>{if(a===aud)detach()};a.onended=()=>{if(a===aud){stop();pos=song.durationMs;paint()}}}
+ sourceUI();prepareEvents();head();board();paint();persist()
+}
+function detach(){
+ const fallback=isMP3(),resume=fallback&&playing;
+ if(fallback)stop();
+ if(aud)URL.revokeObjectURL(aud.src);
+ aud=null;audioFiles.delete(id);$('original').disabled=true;
+ if(fallback)sourceUI();
+ head();toast(fallback?'MP3를 재생할 수 없어 가이드음으로 전환했어요.':'MP3 파일을 읽을 수 없어요.');
+ if(resume)start(false)
+}
+// A small electric-piano voice with soft attack, decaying partials and a damped release.
+// Only the note and beat data drive the synth. The MP3 is never read by this engine.
+const rate=24000, tau=2*Math.PI;
+function synthNote(s,previous){
+ const dur=(s.endMs-s.startMs)/1000,n=Math.ceil((dur+.105)*rate),out=new Float32Array(n);
+ const hz=440*Math.pow(2,(s.pitchMidi-69)/12),level=.235*Math.min(1.12,Math.pow(270/hz,.24));
+ let phase=0,w=0;const from=previous&&s.startMs===previous.endMs?Math.max(-2,Math.min(2,previous.pitchMidi-s.pitchMidi)):0;
+ const keys=(s.pitchPoints||[]).filter(p=>p[0]>=0&&p[0]<dur*1000);
+ let j=0,bend=0;
+ for(let i=0;i<n;i++){
+  const t=i/rate;
+  if((i%60)===0){
+   while(j+1<keys.length&&keys[j+1][0]<=t*1000)j++;
+   let target=keys.length?Math.max(-.45,Math.min(.45,keys[j][1]-s.pitchMidi))*.3:0;
+   bend+=.082*(target-bend);
+   w=tau*hz/rate*Math.pow(2,(bend+from*.30*Math.exp(-t*94)+.033*Math.sin(32*t)*Math.min(1,t*2))/12);
+  }
+  phase+=w;
+  const env=(1-Math.exp(-t*235))*(.42+.58*Math.exp(-t*2.6))*Math.exp(-Math.max(0,t-dur)*54);
+  const body=.83*Math.sin(phase)+.17*Math.sin(phase*1.002);
+  const bell=.245*Math.sin(2.002*phase)*Math.exp(-t*3.8)+.09*Math.sin(3.006*phase)*Math.exp(-t*6.4)+.065*Math.sin(4.018*phase)*Math.exp(-t*21);
+  out[i]=level*env*(body+bell);
+ }
+ return out
+}
+function synthBeat(){
+ const out=new Float32Array(Math.ceil(.100*rate));
+ for(let i=0;i<out.length;i++){
+  let t=i/rate;out[i]=.073*Math.min(1,t*1300)*Math.exp(-t*68)*(Math.sin(tau*925*t)+.33*Math.sin(tau*1390*t))
+ }return out
+}
+let ctx=null,voice=null,timerId=0,events=[],queueAt=0,anchor=0,guideFloor=0,cache=new Map(),counting=false,leadFrame=0;
+const isMP3=()=>$('mode').value==='mp3'&&!!aud;
+const isGuide=()=>$('mode').value==='guide';
+function audioReady(){
+ if(!ctx){const AC=window.AudioContext||window.webkitAudioContext;if(!AC)throw Error('Web Audio');ctx=new AC()}
+ return ctx.state==='running'?Promise.resolve():ctx.resume()
+}
+function flush(){
+ clearInterval(timerId);timerId=0;
+ if(voice){
+  const old=voice,t=ctx.currentTime;voice=null;
+  old.gain.cancelScheduledValues(t);old.gain.setTargetAtTime(0,t,.005);
+  setTimeout(()=>old.disconnect(),55)
+ }
+}
+function newBus(){
+ flush();voice=ctx.createGain();voice.gain.value=1;voice.connect(ctx.destination)
+}
+function playSample(key,build,when,skip=0){
+ let data=cache.get(key);
+ if(!data){
+  let samples=build();data=ctx.createBuffer(1,samples.length,rate);data.copyToChannel(samples,0);
+  if(cache.size>400)cache.delete(cache.keys().next().value);
+  cache.set(key,data)
+ }
+ if(skip>=data.duration)return;
+ let source=ctx.createBufferSource();source.buffer=data;source.connect(voice);source.start(when,Math.max(0,skip))
+}
+function prepareEvents(){
+ cache.clear();events=[];
+ for(let line of song.lines)line.syllables.forEach((s,j)=>events.push({start:s.startMs,end:s.endMs,note:s,previous:line.syllables[j-1]}));
+ for(let t of song.beatTimesMs)events.push({start:t,end:t+90});
+ events.sort((a,b)=>a.start-b.start)
+}
+function pump(){
+ if(!voice||!playing)return;const now=ctx.currentTime,ms=(now-anchor)*1000;
+ while(queueAt<events.length&&events[queueAt].start<ms+750){
+  const a=events[queueAt++];if(a.end<=ms)continue;
+  const start=anchor+a.start/1000;
+  if(!a.note&&start<now-.01)continue;
+  playSample(a.note||'beat',a.note?()=>synthNote(a.note,a.previous):synthBeat,Math.max(now,start),now-start)
+ }
+}
+function guide(){
+ newBus();queueAt=0;guideFloor=pos;anchor=ctx.currentTime+.015-pos/1000;
+ voice.gain.setValueAtTime(.001,ctx.currentTime);voice.gain.linearRampToValueAtTime(1,ctx.currentTime+.024);
+ pump();timerId=setInterval(pump,120)
+}
+function beatAt(ms){
+ const b=song.beatTimesMs,j=b.findIndex(v=>v>ms),u=j<0?b.length-1:Math.max(1,j);
+ return Math.max(80,b[u]-b[u-1])
+}
+function checkSource(){
+ const mode=$('mode');
+ if(!aud&&mode.value==='mp3')mode.value='guide';
+ mode.dataset.source=mode.value;
+}
+function sourceUI(){
+ $('original').disabled=!aud;$('mode').value=aud?'mp3':'guide';checkSource()
+}
+function seek(t){
+ const restart=counting&&playing;
+ if(restart)stop();
+ pos=Math.max(0,Math.min(song.durationMs,t));
+ if(isMP3()&&aud.readyState)aud.currentTime=pos/1000;
+ origin=performance.now()-pos;
+ if(playing&&isGuide()&&ctx?.state==='running')guide();
+ paint();if(restart)start(false)
+}
+function button(){
+ $('play').innerHTML=icon(playing?'pause':'play')+(playing?'일시정지':pos===song?.firstLyricMs||pos===song?.durationMs?'시작':'재생')
+}
+function stop(){
+ token++;cancelAnimationFrame(frame);cancelAnimationFrame(leadFrame);flush();
+ if(aud)aud.pause();let reset=counting;counting=false;playing=false;button();if(reset)paint()
+}
+async function start(useLead=true){
+ if(playing)return;checkSource();if(pos>=song.durationMs)seek(song.firstLyricMs);
+ const lead=useLead&&$('countIn').checked&&song.lines.some(l=>l.syllables.some(s=>Math.abs(s.startMs-pos)<2));
+ playing=true;button();let ticket=++token;
+ if(isGuide()||lead&&isMP3()){
+  try{await audioReady()}catch{if(ticket!==token)return;if(isGuide()){$('mode').value='silent';checkSource();toast('가이드음을 켤 수 없어 무음으로 진행해요.')}} 
+ }
+ if(ticket!==token)return;
+ if(lead){
+  counting=true;let gap=beatAt(pos),until=performance.now()+gap*2;
+  if($('mode').value!=='silent'&&ctx?.state==='running'){
+   newBus();for(let n of [0,1])playSample('beat',synthBeat,ctx.currentTime+n*gap/1000)
+  }
+  function cue(){
+   if(ticket!==token)return;
+   let left=until-performance.now();
+   if(left<=0){counting=false;flush();run(ticket);return}
+   $('status').textContent='준비 '+Math.ceil(left/gap);countText(left);$('needle').hidden=true;
+   $('meter').firstElementChild.style.width=(100*(1-left/(gap*2)))+'%';
+   leadFrame=requestAnimationFrame(cue)
+  }cue()
+ }else run(ticket)
+}
+async function run(ticket){
+ if(isMP3()){
+  try{aud.currentTime=pos/1000;await aud.play()}catch{if(ticket===token)detach();return}
+ }else if(isGuide())guide();
+ if(ticket!==token)return;
+ origin=performance.now()-pos;
+ function loop(){
+  if(!playing||ticket!==token)return;
+  pos=isMP3()?aud.currentTime*1000:isGuide()?Math.max(guideFloor,(ctx.currentTime-anchor)*1000):performance.now()-origin;
+  if(pos>=song.durationMs){pos=song.durationMs;stop()}
+  paint();if(playing)frame=requestAnimationFrame(loop)
+ }
+ loop()
+}
+function go(t){seek(t)}
+function toggle(){playing?stop():start()}
+$('play').onclick=toggle;
+$('home').onclick=()=>{stop();seek(song.firstLyricMs)};
+$('seek').oninput=e=>seek(+e.target.value);
+$('mode').onchange=()=>{let was=playing;stop();checkSource();if(was)start(false)};
+document.onkeydown=e=>{
+ if(e.isComposing||e.keyCode===229||e.repeat||e.altKey||e.ctrlKey||e.metaKey||document.querySelector('dialog[open]'))return;
+ if(e.target.tagName==='SELECT'||e.target.tagName==='TEXTAREA'||e.target.tagName==='INPUT'&&e.target.type==='text')return;
+ if(e.key==='Enter'||e.code==='Enter'||e.code==='NumpadEnter'||e.code==='Space'&&e.target.type!=='checkbox'){e.preventDefault();toggle()}
+};
+$('full').onclick=async()=>{try{document.fullscreenElement?await document.exitFullscreen():await document.documentElement.requestFullscreen()}catch{toast('브라우저의 전체화면 키 F11을 이용해 주세요.')}};
+$('modes').onclick=e=>{if(!e.target.dataset.mode)return;$('app').className=e.target.dataset.mode;for(let b of $('modes').children)b.classList.toggle('on',b===e.target)};
+let low,range,paired=false;
+$('group').onclick=()=>{paired=!paired;board();paint()};
+
+function board(){
+ active=-1;syIndex=-1;const b=$('board');b.replaceChildren();let n=Math.ceil(song.lines.length/(paired?4:3));b.classList.toggle('paired',paired);
+ $('group').textContent=paired?'한 줄씩 보기':'두 줄씩 묶기';$('group').setAttribute('aria-pressed',String(paired));
+ b.style.gridTemplateRows='repeat('+n+',minmax(0,1fr))';let duo;
+
+ b.classList.toggle('dense',song.lines.length>45);b.style.minHeight=n>(paired?9:12)?n*(paired?26:18)+'px':'';let vals=song.lines.flatMap(l=>l.syllables.map(s=>s.pitchMidi));low=Math.min(...vals);range=Math.max(5,Math.max(...vals)-low);
+ const scale=Math.max(...song.lines.map(l=>l.endMs-l.startMs));
+ rows=song.lines.map((l,i)=>{
+ const r=el('button','row'),ly=el('span','ly'),chart=el('span','mini'),chars=[],bars=[];
+ let offset=0;
+ locate(l).forEach((at,k)=>{
+  const cue=l.syllables[k],s=el('span','',cue.text);chars.push(s);
+  if(at<0)return;
+  if(at>offset)ly.append(l.text.slice(offset,at));
+  s.onclick=e=>{e.stopPropagation();go(cue.startMs)};
+  s.ondblclick=e=>{e.stopPropagation();correct(i,k)};
+  ly.append(s);offset=at+cue.text.length
+ });
+ if(offset<l.text.length)ly.append(l.text.slice(offset));
+ l.syllables.forEach(s=>{let bar=el('i');bar.style.cssText='left:'+100*(s.startMs-l.startMs)/scale+'%;width:max(2px,calc('+100*(s.endMs-s.startMs)/scale+'% - 1px));bottom:'+86*(s.pitchMidi-low)/range+'%';chart.append(bar);bars.push(bar)});
+ r.append(el('span','num',String(i+1).padStart(2,'0')),ly,chart,el('em','',l.restAfterMs===null?'끝':l.restAfterMs===0?'·':(l.restAfterMs/1000).toFixed(1)+'s'));
+ r.title=time(l.startMs)+'  '+l.text;r.onclick=()=>go(l.startMs);if(paired){if(i%2===0){duo=el('div','duo');b.append(duo)}duo.append(r)}else b.append(r);return {r,chars,bars,ly}
+ });fit()
+}
+function fit(){for(let {ly} of rows){ly.style.fontSize='';if(ly.scrollWidth>ly.clientWidth)ly.style.fontSize=(.98*ly.clientWidth/ly.scrollWidth)+'em'}}
+function fitNotes(p){
+ const spans=Array.from(p.children).filter(n=>n.className==='note'||n.classList?.contains?.('note')).map(n=>n.children[1]);
+ const factors=spans.map(s=>s.offsetWidth?Math.min(1,(s.parentElement.getBoundingClientRect().width*.94)/s.offsetWidth):1);
+ spans.forEach((s,i)=>s.style.setProperty('--squeeze',String(factors[i])))
+}
+window.addEventListener('resize',()=>{fit();fitNotes($('lane'));fitNotes($('ahead'))});
+function lane(i){
+ // Compute from the absolute lyric index so seeking and editing never reverse the sides.
+ const current=i%2?'right':'left',next=song.lines[i+1];
+ $('live').dataset.current=current;
+ $('lane').dataset.line=String(i+1);
+ $('ahead').dataset.line=next?String(i+2):'';
+ drawPhrase(i,false);$('ahead').replaceChildren();
+ if(next)drawPhrase(i+1,true);
+ $('future').textContent=next?'다음  ·  '+(i+2)+' / '+rows.length:'마지막 줄'
+}
+function drawPhrase(i,preview){
+ // Stable scale for each pair, including while it is previewed on the resting side.
+ const first=i-i%2;
+ const pair=song.lines.slice(first,first+2).flatMap(row=>row.syllables.map(s=>s.pitchMidi));
+ const lo=Math.min(...pair),hi=Math.max(...pair),span=Math.max(8,hi-lo),mid=(hi+lo)/2;
+ const l=song.lines[i],p=preview?$('ahead'):$('lane');p.replaceChildren();
+ const start=l.startMs,duration=l.endMs-start,x=t=>(t-start)*100/duration+'%';
+ const marks=song.beatTimesMs.filter(t=>t>=start&&t<l.endMs).map(t=>{let e=el('div','tick');e.style.left=x(t);p.append(e);return {e,t}});
+ const buttons=l.syllables.map((s,j)=>{
+ let e=el('button','note'),bar=el('i');e.style.left=x(s.startMs);e.style.width=100*(s.endMs-s.startMs)/duration+'%';bar.style.top=30-42*(s.pitchMidi-mid)/span+'%';e.append(bar,el('span','',s.text));
+ if(s.pitchPoints?.length>1){
+ const svg=document.createElementNS('http://www.w3.org/2000/svg','svg'),curve=document.createElementNS(svg.namespaceURI,'polyline');
+ svg.setAttribute('viewBox','0 0 100 100');svg.setAttribute('preserveAspectRatio','none');svg.setAttribute('class','glide');
+ const pts=s.pitchPoints.map(([t,v])=>[Math.max(0,Math.min(100,t*100/(s.endMs-s.startMs))),Math.max(5,Math.min(60,34-42*(v-mid)/span))]);
+ pts.unshift([0,pts[0][1]]);pts.push([100,pts.at(-1)[1]]);
+ curve.setAttribute('points',pts.map(p=>p.join(',')).join(' '));curve.setAttribute('fill','none');curve.setAttribute('stroke','#ffffff');curve.setAttribute('stroke-width','1.3');curve.setAttribute('vector-effect','non-scaling-stroke');svg.append(curve);e.append(svg)
+ }
+ e.title=s.text+' · '+pitch(s.pitchMidi);e.onclick=()=>go(s.startMs);if(!preview)e.ondblclick=()=>correct(i,j);p.append(e);return e});
+ fitNotes(p);if(preview)return;
+ notes=buttons;ticks=marks;baseStart=start;baseDur=duration;
+ const cursor=el('div');cursor.id='needle';p.append(cursor);
+ $('section').textContent=({verse1:'1절',verse2:'2절',chorus1:'첫 후렴',chorus2:song.lines.some(row=>row.section==='chorus3')?'두 번째 후렴':'끝 후렴',bridge:'브리지',chorus3:'끝 후렴'}[l.section]||'가사')+'  ·  '+String(i+1).padStart(2,'0')+' / '+rows.length;
+ 
+}
+function countText(ms){
+ $('detail').classList.toggle('waiting',ms>0);$('detail').classList.toggle('urgent',ms>0&&ms<=1000);
+ if(ms>0)$('detail').textContent=(Math.ceil(ms/100)/10).toFixed(1)+'초'
+}
+function paint(){
+ let ls=song.lines,i=ls.findIndex(l=>l.endMs>pos),ended=i<0;if(ended)i=ls.length-1;
+ let l=ls[i],j=l.syllables.findIndex(s=>s.startMs<=pos&&s.endMs>pos),s=l.syllables[j];
+ if(i!==active){active=i;syIndex=-2;lane(i);rows.forEach(({r,chars,bars},k)=>{r.classList.toggle('sel',k===i);r.classList.toggle('next',k===i+1);r.classList.toggle('past',k<i);chars.forEach(c=>c.classList.remove('current'));bars.forEach(b=>b.classList.remove('sung'))})}
+ if(syIndex!==j){syIndex=j;rows[i].chars.forEach((c,k)=>c.classList.toggle('current',k===j));rows[i].bars.forEach((b,k)=>b.classList.toggle('sung',k<=j));}
+ let rest=l.syllables.find(v=>v.startMs>pos)?.startMs??song.durationMs;
+ $('status').textContent=s?['도','도♯','레','레♯','미','파','파♯','솔','솔♯','라','라♯','시'][s.pitchMidi%12]+' '+pitch(s.pitchMidi):ended?(pos>=song.durationMs?'끝':'후주'):pos<ls[0].startMs?'전주':rest-pos>5000?'간주':'쉬기';
+ $('detail').textContent=ended?((rest-pos)/1000).toFixed(1)+'초 남음':'';
+ countText(s||ended?0:rest-pos);
+ const next=ls[i+1];$('soon').textContent=next?(Math.ceil((next.startMs-pos)/100)/10).toFixed(1)+'초 후':'마무리';
+ $('soon').classList.toggle('urgent',!!next&&next.startMs-pos<1100);
+ let b=song.beatTimesMs,h=b.findIndex(v=>v>pos),u=h<0?b.length-1:Math.max(1,h),gap=b[u]-b[u-1];
+ $('meter').firstElementChild.style.width=(h>0?100*(pos-b[u-1])/gap:0)+'%';
+ $('beatDot').style.opacity=h>0&&pos-b[u-1]<180?'1':'.25';
+ $('tempo').textContent='박자  ·  '+Math.round(60000/gap)+' BPM';
+ ticks.forEach(({e,t})=>e.classList.toggle('hit',pos>=t&&pos<t+180));
+ notes.forEach((e,k)=>{let a=l.syllables[k];e.classList.toggle('now',k===j);e.classList.toggle('done',pos>=a.endMs);e.style.setProperty('--pct',Math.min(100,Math.max(0,100*(pos-a.startMs)/(a.endMs-a.startMs)))+'%')});
+ $('needle').style.left=Math.max(0,Math.min(100,100*(pos-baseStart)/baseDur))+'%';$('needle').hidden=!s;
+ $('clock').textContent=time(pos);$('seek').value=pos;if(!playing)button()
+}
+$('list').onclick=()=>{stop();$('tracks').replaceChildren();$('nc').textContent=lib.size+'곡';$('expected').textContent='현재 연결할 파일  ·  '+id+'.mp3';for(let [k,d] of lib){
+ let b=el('button',k===id?'mint':'',(k===id?'✓  ':'')+d.title+'  ·  '+(d.artist||'')+(audioFiles.has(k)?'  ♫':''));b.title=k;b.onclick=()=>{$('files').close();change(k)};$('tracks').append(b)}
+ $('files').showModal()
+};
+$('pick').onclick=()=>$('upload').click();$('folder').onclick=()=>$('dir').click();$('sound').onclick=()=>{stop();$('audiofile').click()};
+for(let control of ['upload','dir','audiofile'])$(control).onchange=async e=>{
+ const files=Array.from(e.target.files);e.target.value='';let chosen,fail=0,added=0;
+ for(let f of files.filter(f=>/\.json$/i.test(f.name))){
+ try{if(f.size>5e6)throw Error();let d=JSON.parse(await f.text()),k=pure(d.sourceStem||stem(f));if(!valid(d)||!k||/[\\/]/.test(k))throw Error();
+ if(lib.has(k)&&!confirm('“'+lib.get(k).title+'”의 현재 보정 내용을 선택한 JSON으로 바꿀까요?'))continue;
+ sync(d);lib.set(k,d);chosen??=k;added++}catch{fail++}}
+ for(let f of files.filter(f=>/\.mp3$/i.test(f.name))){
+ let k=stem(f);if(lib.has(k)){audioFiles.set(k,f);chosen??=k;added++}else fail++}
+ $('files').close();if(chosen)change(chosen);
+ if(!added)toast('곡과 이름이 일치하는 MP3 또는 SingMap JSON을 선택해 주세요.');else toast(added+'개 연결됨'+(fail?' · 일치하지 않는 파일 '+fail+'개 제외':''))
+};
+$('rename').onclick=()=>{stop();$('newtitle').value=song.title;$('name').showModal();$('newtitle').select()};
+$('nameform').onsubmit=e=>{e.preventDefault();let t=$('newtitle').value.trim();if(!t)return;song.title=t;head();persist();$('name').close();toast('제목을 변경했어요. MP3 파일명은 유지돼요.')};
+$('save').onclick=()=>{let a=el('a');a.download=id+'.json';a.href=URL.createObjectURL(new Blob([JSON.stringify({...song,sourceStem:id},null,2)],{type:'application/json'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)};
+function pair(type,label,unit,parent){
+ const r=el('div','pairs'),a=el('button','','−'+unit),b=el('button','','+'+unit),o=el('output');o.id=type;
+ a.setAttribute('aria-label',label+' 감소');b.setAttribute('aria-label',label+' 증가');a.onclick=()=>adjust(type,-1);b.onclick=()=>adjust(type,1);r.append(el('label','',label),a,o,b);$(parent).append(r)
+}
+pair('tone','음정','1','controls');pair('begin','시작 (초)','0.05','controls');pair('end','끝 (초)','0.05','controls');pair('lineMove','이 줄 이동','0.05','shifts');pair('allMove','전체 가사 이동','0.05','shifts');
+function locate(l){
+ let start=0;return l.syllables.map(a=>{const at=l.text.indexOf(a.text,start);if(at!==-1)start=at+a.text.length;return at})
+}
+let typoRow=0,typoCol=0;
+function correct(i,k){
+ stop();idx=typoRow=i;sel=typoCol=k;
+ const l=song.lines[i];$('typoLine').textContent=(i+1)+' · '+l.text;
+ $('typoText').value=l.syllables[k].text;$('typoError').textContent='';
+ $('typo').showModal();$('typoText').select()
+}
+function remember(next){
+ historyList.push({lines:song.lines,idx,sel});if(historyList.length>80)historyList.shift();
+ song=next;refresh()
+}
+$('typoForm').onsubmit=e=>{
+ e.preventDefault();const v=$('typoText').value.trim().normalize('NFC');
+ if(!/^(?:[가-힣0-9]|[a-zA-Z'’]{1,12})$/u.test(v)||!/[가-힣a-zA-Z0-9]/u.test(v)){$('typoError').textContent='한글 한 음절, 숫자 한 글자 또는 영문 12자 이내로 입력하세요.';return}
+ const next=clone(song),l=next.lines[typoRow],s=l.syllables[typoCol],at=locate(l)[typoCol];
+ if(at<0){$('typoError').textContent='원문과 음절의 순서가 일치하지 않아요.';return}
+ $('typo').close();if(v===s.text)return;
+ l.text=l.text.slice(0,at)+v+l.text.slice(at+s.text.length);s.text=v;
+ remember(next);if(!$('editor').open)toast('글자를 수정했어요. JSON 저장으로 파일에 반영하세요.')
+};
+$('changeText').onclick=()=>correct(idx,sel);
+function pickLetter(k){
+ sel=k;
+ const s=song.lines[idx].syllables[k];
+ Array.from($('letters').children).forEach((b,i)=>b.classList.toggle('picked',k===i));
+ $('tone').textContent=pitch(s.pitchMidi);$('begin').textContent=(s.startMs/1000).toFixed(2);$('end').textContent=(s.endMs/1000).toFixed(2);
+ $('feedback').textContent='선택한 음절  “'+s.text+'”  ·  '+((s.endMs-s.startMs)/1000).toFixed(2)+'초'
+}
+function editor(){
+ const l=song.lines[idx],s=l.syllables[sel];$('lineTitle').textContent=(idx+1)+'. '+l.text;$('prev').disabled=idx===0;$('next').disabled=idx===rows.length-1;$('letters').replaceChildren();
+ l.syllables.forEach((v,k)=>{let b=el('button',k===sel?'picked':'',v.text);b.onclick=()=>pickLetter(k);b.ondblclick=()=>correct(idx,k);$('letters').append(b)});
+ $('tone').textContent=pitch(s.pitchMidi);$('begin').textContent=(s.startMs/1000).toFixed(2);$('end').textContent=(s.endMs/1000).toFixed(2);
+ $('lineMove').textContent=(l.startMs/1000).toFixed(2)+'s';$('allMove').textContent=(song.firstLyricMs/1000).toFixed(2)+'s';
+ $('feedback').textContent='선택한 음절  “'+s.text+'”  ·  '+((s.endMs-s.startMs)/1000).toFixed(2)+'초';$('undo').disabled=!historyList.length
+}
+$('tune').onclick=()=>{stop();idx=active;sel=Math.max(0,syIndex);editor();$('editor').showModal()};
+$('prev').onclick=()=>{idx--;sel=0;editor()};$('next').onclick=()=>{idx++;sel=0;editor()};
+function refresh(){sync(song);prepareEvents();lib.set(id,song);persist();board();seek(song.lines[idx].syllables[sel].startMs);editor()}
+function adjust(type,direction){
+ let next=clone(song),l=next.lines[idx],list=l.syllables,s=list[sel],dt=direction*50;
+ function resize(v,a,b){
+  if(v.pitchPoints)v.pitchPoints=v.pitchPoints.map(([x,p])=>[Math.min(b-a-1,Math.round(x*(b-a)/(v.endMs-v.startMs))),p]);v.startMs=a;v.endMs=b
+ }
+ if(type==='tone'){s.pitchMidi+=direction;if(s.pitchPoints)s.pitchPoints=s.pitchPoints.map(([x,p])=>[x,Math.round((p+direction)*10)/10])}
+ if(type==='begin'){let prev=list[sel-1];if(prev&&prev.endMs===s.startMs)resize(prev,prev.startMs,s.startMs+dt);resize(s,s.startMs+dt,s.endMs)}
+ if(type==='end'){let after=list[sel+1];if(after&&after.startMs===s.endMs)resize(after,s.endMs+dt,after.endMs);resize(s,s.startMs,s.endMs+dt)}
+ if(type==='lineMove'||type==='allMove')for(let row of type==='lineMove'?[l]:next.lines)for(let q of row.syllables){q.startMs+=dt;q.endMs+=dt}
+ sync(next);if(!valid(next)||list.some(v=>v.endMs-v.startMs<50)){$('feedback').textContent='음절이 겹치거나 너무 짧아져서 변경하지 않았어요.';return}
+ remember(next)
+}
+$('undo').onclick=()=>{let h=historyList.pop();if(h){song.lines=h.lines;idx=h.idx;sel=h.sel;refresh()}};
+$('listen').onclick=()=>{$('editor').close();seek(song.lines[idx].startMs);start()};
+change(id);
+</script></body></html>
