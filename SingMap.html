@@ -159,7 +159,7 @@ dialog::backdrop{background:#03041099}h2{margin:0;font-size:19px}p{line-height:1
 <footer><button id="home" class="hole" title="첫 가사" aria-label="첫 가사" data-icon="home"></button><button class="prime" id="play"></button><time id="clock"></time><div class="grow" id="seekbar"><input type="range" id="seek" min="0" step="10" aria-label="곡 위치"></div><time id="duration" class="dim"></time><label id="countLabel" title="음절 시작점에서 재생하기 전에 두 박을 세어요"><input type="checkbox" id="countIn">두 박 준비</label><select id="mode" title="가이드음은 곡의 음정과 박자에 맞춰 실시간으로 연주해요" aria-label="재생 소리"><option value="guide">가이드음</option><option id="original" value="mp3" disabled>원곡 MP3</option><option value="silent">무음</option></select><span class="dim" id="saveInfo"></span></footer>
 </div>
 <dialog id="files"><div class="flex"><h2 class="grow">곡 목록</h2><small id="nc"></small></div><div class="stack" id="tracks"></div>
-<hr><button id="pick" data-icon="music">JSON · MP3 파일 선택</button><button id="folder" data-icon="folder">음악 폴더 선택</button><p>MP3가 없으면 JSON의 음정과 박자로 가이드음을 연주해요. 원곡을 들으려면 JSON과 이름이 같은 MP3를 선택하세요. 새로 열 때 MP3는 다시 연결해야 해요.</p><small id="expected" style="overflow-wrap:anywhere"></small><button data-close>닫기</button></dialog>
+<hr><button id="pick" data-icon="music">JSON · MP3 파일 선택</button><button id="folder" data-icon="folder">음악 폴더 선택</button><p>MP3가 없으면 JSON의 음정과 박자로 가이드음을 연주해요. 상단의 ‘MP3 연결’에서 파일명과 관계없이 현재 곡에 MP3를 연결할 수 있어요. 폴더나 여러 곡을 불러올 때는 같은 이름끼리 자동 연결돼요. 새로 열 때 MP3는 다시 연결해야 해요.</p><small id="expected" style="overflow-wrap:anywhere"></small><button data-close>닫기</button></dialog>
 <input id="upload" type="file" multiple hidden accept=".json,.mp3"><input id="dir" type="file" webkitdirectory multiple hidden><input id="audiofile" type="file" accept=".mp3" hidden>
 <dialog id="name"><form id="nameform"><h2>곡 제목 변경</h2><p>화면과 JSON에 표시할 제목을 입력하세요. 파일명과 MP3 연결은 그대로 유지돼요.</p><input type="text" id="newtitle" required maxlength="100" aria-label="제목"><div class="actions"><button type="button" data-close>취소</button><button class="prime">변경</button></div></form></dialog>
 <dialog id="editor"><div class="flex"><h2 class="grow">가사 · 음정 · 싱크</h2><button id="undo">실행 취소</button><button data-close>닫기</button></div>
@@ -189,7 +189,7 @@ let id=base,song,rows=[],pos=0,playing=false,origin=0,frame=0,aud=null,token=0,a
 try{let saved=JSON.parse(localStorage.getItem(key));if(saved){for(const [k,v] of saved.tracks)if(valid(v))lib.set(k,v);if(lib.has(saved.id))id=saved.id}}catch{}
 function persist(){try{localStorage.setItem(key,JSON.stringify({tracks:[...lib],id}));$('saveInfo').textContent='기기에 저장됨'}catch{$('saveInfo').textContent='JSON 저장 필요'}}
 function sync(d){d.lines.forEach((l,i)=>{l.startMs=l.syllables[0].startMs;l.endMs=l.syllables.at(-1).endMs});d.firstLyricMs=d.lines[0].startMs;d.lines.forEach((l,i)=>l.restAfterMs=d.lines[i+1]?d.lines[i+1].startMs-l.endMs:null)}
-function head(){$('title').textContent=song.title;$('artist').textContent=song.artist||'';document.title=song.title+' · SingMap';$('sound').classList.toggle('yes',!!aud);$('sound').innerHTML=icon('music')+(aud?'MP3 연결됨':'MP3 연결');$('duration').textContent=time(song.durationMs);$('seek').max=song.durationMs;$('count').textContent=song.lines.length+'줄'}
+function head(){$('title').textContent=song.title;$('artist').textContent=song.artist||'';document.title=song.title+' · SingMap';$('sound').classList.toggle('yes',!!aud);$('sound').title=aud?audioFiles.get(id).name+' · 클릭하여 교체':'파일명과 관계없이 현재 곡에 MP3 연결';$('sound').innerHTML=icon('music')+(aud?'MP3 연결됨':'MP3 연결');$('duration').textContent=time(song.durationMs);$('seek').max=song.durationMs;$('count').textContent=song.lines.length+'줄'}
 function change(k){
  stop();if(aud){URL.revokeObjectURL(aud.src);aud=null}id=k;song=lib.get(id);sync(song);historyList=[];pos=song.firstLyricMs;
  if(audioFiles.has(k)){let a=aud=new Audio(URL.createObjectURL(audioFiles.get(k)));a.onloadedmetadata=()=>{if(a===aud&&Math.abs(a.duration*1000-song.durationMs)>2000)toast('MP3 길이가 달라요. 같은 버전인지 확인해 주세요.')};a.onerror=()=>{if(a===aud)detach()};a.onended=()=>{if(a===aud){stop();pos=song.durationMs;paint()}}}
@@ -453,21 +453,27 @@ function paint(){
  $('needle').style.left=Math.max(0,Math.min(100,100*(pos-baseStart)/baseDur))+'%';$('needle').hidden=!s;
  $('clock').textContent=time(pos);$('seek').value=pos;if(!playing)button()
 }
-$('list').onclick=()=>{stop();$('tracks').replaceChildren();$('nc').textContent=lib.size+'곡';$('expected').textContent='현재 연결할 파일  ·  '+id+'.mp3';for(let [k,d] of lib){
+$('list').onclick=()=>{stop();$('tracks').replaceChildren();$('nc').textContent=lib.size+'곡';$('expected').textContent=audioFiles.has(id)?'현재 연결된 MP3  ·  '+audioFiles.get(id).name:'현재 곡  ·  '+song.title;for(let [k,d] of lib){
  let b=el('button',k===id?'mint':'',(k===id?'✓  ':'')+d.title+'  ·  '+(d.artist||'')+(audioFiles.has(k)?'  ♫':''));b.title=k;b.onclick=()=>{$('files').close();change(k)};$('tracks').append(b)}
  $('files').showModal()
 };
 $('pick').onclick=()=>$('upload').click();$('folder').onclick=()=>$('dir').click();$('sound').onclick=()=>{stop();$('audiofile').click()};
 for(let control of ['upload','dir','audiofile'])$(control).onchange=async e=>{
  const files=Array.from(e.target.files);e.target.value='';let chosen,fail=0,added=0;
- for(let f of files.filter(f=>/\.json$/i.test(f.name))){
+ if(!files.length)return;
+ const maps=files.filter(f=>/\.json$/i.test(f.name));
+ const tracks=files.filter(f=>/\.mp3$/i.test(f.name));
+ for(let f of maps){
  try{if(f.size>5e6)throw Error();let d=JSON.parse(await f.text()),k=pure(d.sourceStem||stem(f));if(!valid(d)||!k||/[\\/]/.test(k))throw Error();
  if(lib.has(k)&&!confirm('“'+lib.get(k).title+'”의 현재 보정 내용을 선택한 JSON으로 바꿀까요?'))continue;
  sync(d);lib.set(k,d);chosen??=k;added++}catch{fail++}}
- for(let f of files.filter(f=>/\.mp3$/i.test(f.name))){
- let k=stem(f);if(lib.has(k)){audioFiles.set(k,f);chosen??=k;added++}else fail++}
+ // A single explicit selection targets the current song or the one imported with it.
+ const single=control!=='dir'&&tracks.length===1&&maps.length<=1;
+ for(let f of tracks){
+ const k=single?(maps.length?chosen:id):stem(f);
+ if(lib.has(k)){audioFiles.set(k,f);chosen??=k;added++}else fail++}
  $('files').close();if(chosen)change(chosen);
- if(!added)toast('곡과 이름이 일치하는 MP3 또는 SingMap JSON을 선택해 주세요.');else toast(added+'개 연결됨'+(fail?' · 일치하지 않는 파일 '+fail+'개 제외':''))
+ if(!added)toast('연결할 파일이 없어요. MP3 하나를 직접 연결하거나 SingMap JSON을 선택해 주세요.');else toast(added+'개 연결됨'+(fail?' · 파일 '+fail+'개 제외':''))
 };
 $('rename').onclick=()=>{stop();$('newtitle').value=song.title;$('name').showModal();$('newtitle').select()};
 $('nameform').onsubmit=e=>{e.preventDefault();let t=$('newtitle').value.trim();if(!t)return;song.title=t;head();persist();$('name').close();toast('제목을 변경했어요. MP3 파일명은 유지돼요.')};
