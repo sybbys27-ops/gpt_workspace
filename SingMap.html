@@ -175,11 +175,13 @@ dialog::backdrop{background:#03041099}h2{margin:0;font-size:19px}p{line-height:1
 #empty button{margin:16px 4px}
 #files #storeError{color:#ffabb0}
 @media(max-width:480px){#files{padding:13px}.track{min-height:34px}#files .libraryHead{gap:5px}}
+#queuePosition{flex:none;border:1px solid #37605d;border-radius:6px;background:#193336;color:var(--mint);padding:3px 8px;font-size:13px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+@media(max-width:790px){header .grow{min-width:0}#queuePosition{font-size:12px;padding:2px 5px}}
 </style>
 <body><div id="app">
 <header><div class="flex" id="logo"><svg viewBox="0 0 34 34" fill="none" stroke="#64ebcb" stroke-width="4" stroke-linecap="round"><path d="M3 15v4M10 9v16M17 4v26M24 12v10M31 15v4"/></svg>SingMap</div>
 <button id="list" data-icon="list">곡 목록</button>
-<div class="grow flex"><button id="rename" title="곡 제목 변경"><span id="title" class="cut"></span><span data-icon="pen"></span></button><span id="artist"></span></div>
+<div class="grow flex"><button id="rename" title="곡 제목 변경"><span id="title" class="cut"></span><span data-icon="pen"></span></button><span id="artist" class="cut"></span><span id="queuePosition" hidden role="status" aria-live="polite" aria-atomic="true"></span></div>
 <div class="right"><button id="sound" data-icon="music">MP3 연결</button><button id="tune" data-icon="tune">가사·음정·싱크</button><button id="save" data-icon="down">JSON 저장</button><button id="full" data-icon="full" title="전체화면" aria-label="전체화면"></button></div></header>
 <section id="live" data-current="left" aria-label="교대로 진행하는 실시간 가사">
 <div class="phrase"><div class="info"><small id="section"></small><div id="status"></div><div class="dim" id="detail"></div><div id="meter"><i></i></div></div><div id="lane"></div></div>
@@ -251,7 +253,13 @@ function persist(){
  }
 }
 function sync(d){d.lines.forEach((l,i)=>{l.startMs=l.syllables[0].startMs;l.endMs=l.syllables.at(-1).endMs});d.firstLyricMs=d.lines[0].startMs;d.lines.forEach((l,i)=>l.restAfterMs=d.lines[i+1]?d.lines[i+1].startMs-l.endMs:null)}
-function head(){$('title').textContent=song.title;$('artist').textContent=song.artist||'';document.title=song.title+' · SingMap';$('sound').classList.toggle('yes',!!aud);$('sound').title=aud?audioFiles.get(id).name+' · 클릭하여 교체':'파일명과 관계없이 현재 곡에 MP3 연결';$('sound').innerHTML=icon('music')+(aud?'MP3 연결됨':'MP3 연결');$('duration').textContent=time(song.durationMs);$('seek').max=song.durationMs;$('count').textContent=song.lines.length+'줄'}
+function updateQueuePosition(){
+ const badge=$('queuePosition'),order=playlist(),index=order.indexOf(id);
+ badge.hidden=order.length<2||index<0;
+ badge.textContent=badge.hidden?'':(index+1)+'/'+order.length;
+ badge.title=badge.hidden?'':'선택한 '+order.length+'곡 중 '+(index+1)+'번째 곡'
+}
+function head(){updateQueuePosition();$('title').textContent=song.title;$('artist').textContent=song.artist||'';document.title=song.title+' · SingMap';$('sound').classList.toggle('yes',!!aud);$('sound').title=aud?audioFiles.get(id).name+' · 클릭하여 교체':'파일명과 관계없이 현재 곡에 MP3 연결';$('sound').innerHTML=icon('music')+(aud?'MP3 연결됨':'MP3 연결');$('duration').textContent=time(song.durationMs);$('seek').max=song.durationMs;$('count').textContent=song.lines.length+'줄'}
 const volumeKey='singmap.mp3Volume',volumeSlider=$('mp3Volume');
 let mp3Level=100;
 try{
@@ -563,6 +571,7 @@ function paint(){
  $('clock').textContent=time(pos);$('seek').value=pos;if(!playing)button()
 }
 function selectionState(){
+ updateQueuePosition();
  $('nc').textContent=lib.size+'곡'+(selected.size?' · '+selected.size+' 선택':'');
  $('repeat').textContent=repeatList?'↻ 루프 재생':'1회 재생';
  $('repeat').setAttribute('aria-pressed',String(repeatList));
