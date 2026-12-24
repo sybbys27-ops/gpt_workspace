@@ -177,11 +177,18 @@ dialog::backdrop{background:#03041099}h2{margin:0;font-size:19px}p{line-height:1
 @media(max-width:480px){#files{padding:13px}.track{min-height:34px}#files .libraryHead{gap:5px}}
 #queuePosition{flex:none;border:1px solid #37605d;border-radius:6px;background:#193336;color:var(--mint);padding:3px 8px;font-size:13px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
 @media(max-width:790px){header .grow{min-width:0}#queuePosition{font-size:12px;padding:2px 5px}}
+#trackNav:not([hidden]){display:flex;align-items:center;gap:4px;flex:none}
+#trackNav button{font-size:12px;padding:5px 8px;gap:4px}
+#trackNav button:hover:not(:disabled){color:var(--mint);border-color:#478779}
+@media(max-width:980px){#trackNav button span{display:none}#trackNav button{padding:6px 8px}}
+@media(max-width:460px){header .grow{gap:4px}#trackNav{gap:2px}#trackNav button{padding:6px}}
 </style>
 <body><div id="app">
 <header><div class="flex" id="logo"><svg viewBox="0 0 34 34" fill="none" stroke="#64ebcb" stroke-width="4" stroke-linecap="round"><path d="M3 15v4M10 9v16M17 4v26M24 12v10M31 15v4"/></svg>SingMap</div>
 <button id="list" data-icon="list">곡 목록</button>
-<div class="grow flex"><button id="rename" title="곡 제목 변경"><span id="title" class="cut"></span><span data-icon="pen"></span></button><span id="artist" class="cut"></span><span id="queuePosition" hidden role="status" aria-live="polite" aria-atomic="true"></span></div>
+<div class="grow flex"><button id="rename" title="곡 제목 변경"><span id="title" class="cut"></span><span data-icon="pen"></span></button><span id="artist" class="cut"></span><span id="trackNav" hidden><span id="queuePosition" hidden role="status" aria-live="polite" aria-atomic="true"></span>
+<button id="prevSong" title="이전곡" aria-label="이전곡">◀<span>이전곡</span></button>
+<button id="nextSong" title="다음곡" aria-label="다음곡"><span>다음곡</span>▶</button></span></div>
 <div class="right"><button id="sound" data-icon="music">MP3 연결</button><button id="tune" data-icon="tune">가사·음정·싱크</button><button id="save" data-icon="down">JSON 저장</button><button id="full" data-icon="full" title="전체화면" aria-label="전체화면"></button></div></header>
 <section id="live" data-current="left" aria-label="교대로 진행하는 실시간 가사">
 <div class="phrase"><div class="info"><small id="section"></small><div id="status"></div><div class="dim" id="detail"></div><div id="meter"><i></i></div></div><div id="lane"></div></div>
@@ -255,7 +262,9 @@ function persist(){
 function sync(d){d.lines.forEach((l,i)=>{l.startMs=l.syllables[0].startMs;l.endMs=l.syllables.at(-1).endMs});d.firstLyricMs=d.lines[0].startMs;d.lines.forEach((l,i)=>l.restAfterMs=d.lines[i+1]?d.lines[i+1].startMs-l.endMs:null)}
 function updateQueuePosition(){
  const badge=$('queuePosition'),order=playlist(),index=order.indexOf(id);
- badge.hidden=order.length<2||index<0;
+ $('trackNav').hidden=badge.hidden=order.length<2||index<0;
+ $('prevSong').disabled=badge.hidden||(!repeatList&&index===0);
+ $('nextSong').disabled=badge.hidden||(!repeatList&&index===order.length-1);
  badge.textContent=badge.hidden?'':(index+1)+'/'+order.length;
  badge.title=badge.hidden?'':'선택한 '+order.length+'곡 중 '+(index+1)+'번째 곡'
 }
@@ -447,15 +456,24 @@ function go(t){seek(t)}
 function finishSong(){
  if(!playing)return;
  stop();pos=song.durationMs;paint();
- const order=playlist(),i=order.indexOf(id);
- if(i<0)return;
- const next=order[i+1]??(repeatList?order[0]:null);
- if(!next){fromFirst=true;return}
+ if(!selected.has(id))return;
+ if(!moveInQueue(1,true))fromFirst=true
+}
+function moveInQueue(step,resume=playing){
+ const order=playlist(),index=order.indexOf(id);
+ if(index<0)return false;
+ const target=index+step;
+ const next=order[repeatList?(target+order.length)%order.length:target];
+ if(!next)return false;
  const silent=$('mode').value==='silent';
+ fromFirst=false;
  change(next);
  if(silent){$('mode').value='silent';checkSource()}
- start()
+ if(resume)start();
+ return true
 }
+$('prevSong').onclick=e=>{if(e?.detail) e.currentTarget.blur();moveInQueue(-1)};
+$('nextSong').onclick=e=>{if(e?.detail) e.currentTarget.blur();moveInQueue(1)};
 function playSelection(){
  const first=playlist()[0];if(!first)return;
  fromFirst=false;
@@ -471,7 +489,7 @@ $('home').onclick=()=>{stop();seek(song.firstLyricMs)};
 $('seek').oninput=e=>seek(+e.target.value);
 $('mode').onchange=()=>{let was=playing;stop();checkSource();if(was)start(false)};
 document.onkeydown=e=>{
- if(!lib.size)return;
+ if(!lib.size||e.target===$('prevSong')||e.target===$('nextSong'))return;
  if(e.isComposing||e.keyCode===229||e.repeat||e.altKey||e.ctrlKey||e.metaKey||document.querySelector('dialog[open]'))return;
  if(e.target.tagName==='SELECT'||e.target.tagName==='TEXTAREA'||e.target.tagName==='INPUT'&&e.target.type==='text')return;
  if(e.key==='Enter'||e.code==='Enter'||e.code==='NumpadEnter'||e.code==='Space'&&e.target.type!=='checkbox'){e.preventDefault();toggle()}
