@@ -33,7 +33,7 @@ SingMap은 가사를 보며 음높이와 박자를 익히는 노래 연습 앱�
 | 곡명·가사 수정 | 상단 제목을 클릭하거나 가사 음절을 더블클릭하세요. |
 | 음정·시간 보정 | **가사·음정·싱크**에서 반음 단위로 음정을 바꾸고 0.05초 단위로 음절 시작·끝, 한 줄, 전체 가사를 조정하세요. **이 줄부터 확인**으로 들어 보세요. |
 
-곡 목록과 수정 내용, 체크 상태, 반복 설정, MP3 음량은 브라우저에 저장됩니다. 지원 브라우저에서는 MP3 원본을 복사하지 않고 읽기용 파일·폴더 연결 정보만 저장합니다. 음악 폴더를 한 번 선택한 뒤 같은 브라우저에서 다시 열면 권한이 유지된 곡은 자동 연결됩니다. 필요하면 **곡 목록 → MP3 다시 연결**을 누르세요. 원본을 이동했거나 일반 파일 선택을 사용했다면 다시 선택하세요. **연결 정보 지우기**는 다음 실행부터 자동 연결을 해제합니다. 브라우저 저장 공간은 제한되어 있으므로 수정한 곡은 **JSON 저장**으로 백업하세요. 원곡 버전이 다르면 싱크가 어긋날 수 있습니다.
+곡 목록과 수정 내용, 체크 상태, 반복 설정, MP3 음량은 브라우저에 저장됩니다. 앱을 다시 열면 MP3를 다시 선택하세요. 브라우저 저장 공간은 제한되어 있으므로 수정한 곡은 **JSON 저장**으로 백업하세요. 원곡 버전이 다르면 싱크가 어긋날 수 있습니다.
 
 ## English
 
@@ -64,4 +64,4 @@ SingMap helps you practice pitch and rhythm while following lyrics. The two live
 | Rename or fix lyrics | Click the title or double-click a syllable. |
 | Adjust pitch and timing | Open **가사·음정·싱크**. Change pitch by semitones and adjust syllable boundaries, a line or all lyrics in 50 ms steps. Preview with **이 줄부터 확인**. |
 
-The browser stores the song list, edits, checked songs, repeat setting and MP3 volume. Supported browsers remember read-only file or folder handles and relative paths without copying MP3 audio. Select your folder once. Reopening the app in the same browser reconnects originals if permission remains active. Use **곡 목록 → MP3 다시 연결** to renew access. Reselect moved files or files imported with the fallback picker. **연결 정보 지우기** forgets links for future sessions. Browser storage is limited, so use **JSON 저장** to download a backup of each edited song. Different recordings can have different timing.
+The browser stores the song list, edits, checked songs, repeat setting and MP3 volume. Reconnect MP3s after reopening the app. Browser storage is limited, so use **JSON 저장** to download a backup of each edited song. Different recordings can have different timing.

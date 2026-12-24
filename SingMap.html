@@ -173,13 +173,7 @@ dialog::backdrop{background:#03041099}h2{margin:0;font-size:19px}p{line-height:1
 #app[hidden]{display:none}
 #empty:not([hidden]){text-align:center;padding-top:32vh}
 #empty button{margin:16px 4px}
-#list.needsLink::after{content:'';width:6px;height:6px;background:#ffdc51;border-radius:50%}
-#files #storeError,#files #linkError{display:block;color:#ffabb0}
-#files #linkRow:not([hidden]){display:flex;align-items:center;gap:6px;margin-top:9px;flex-wrap:wrap}
-#files #linkRow button{width:auto;margin:0;padding:5px 7px;font-size:12px}
-#files #linkRow [hidden]{display:none}
-#files #reconnect{color:var(--mint)}
-#files #tracks{height:clamp(145px,calc(87dvh - 358px),400px)}
+#files #storeError{color:#ffabb0}
 @media(max-width:480px){#files{padding:13px}.track{min-height:34px}#files .libraryHead{gap:5px}}
 #queuePosition{flex:none;border:1px solid #37605d;border-radius:6px;background:#193336;color:var(--mint);padding:3px 8px;font-size:13px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
 @media(max-width:790px){header .grow{min-width:0}#queuePosition{font-size:12px;padding:2px 5px}}
@@ -212,9 +206,8 @@ dialog::backdrop{background:#03041099}h2{margin:0;font-size:19px}p{line-height:1
 <div id="tracks"></div>
 <div class="flex queueActions"><button class="prime" id="playSelected" disabled>선택 재생</button><button data-close>닫기</button></div>
 <button id="pick" data-icon="music">JSON · MP3 파일 선택</button><button id="folder" data-icon="folder">음악 폴더 선택</button>
-<p>MP3가 없으면 JSON의 음정과 박자로 가이드음을 연주해요. ‘MP3 연결’에서는 파일명과 관계없이 연결할 수 있어요. 폴더에서는 같은 이름끼리 연결돼요. 지원 브라우저에서는 연결 정보만 기억하고 원본 MP3를 다시 열어요. 권한이 필요하면 ‘MP3 다시 연결’을 눌러 주세요.</p>
-<div id="linkRow" hidden><small class="grow" id="linkInfo"></small><button id="reconnect" hidden>MP3 다시 연결</button><button id="forgetLinks" hidden>연결 정보 지우기</button></div>
-<small id="linkError" role="status"></small><small id="expected"></small><small id="storeError" role="status"></small></dialog>
+<p>MP3가 없으면 JSON의 음정과 박자로 가이드음을 연주해요. ‘MP3 연결’에서는 파일명과 관계없이 연결할 수 있어요. 폴더에서는 같은 이름끼리 연결돼요. 앱을 다시 열면 MP3를 다시 선택해 주세요.</p>
+<small id="expected"></small><small id="storeError" role="status"></small></dialog>
 <input id="upload" type="file" multiple hidden accept=".json,.mp3"><input id="dir" type="file" webkitdirectory multiple hidden><input id="audiofile" type="file" accept=".mp3" hidden>
 <dialog id="name"><form id="nameform"><h2>곡 제목 변경</h2><p>화면과 JSON에 표시할 제목을 입력하세요. 파일명과 MP3 연결은 그대로 유지돼요.</p><input type="text" id="newtitle" required maxlength="100" aria-label="제목"><div class="actions"><button type="button" data-close>취소</button><button class="prime">변경</button></div></form></dialog>
 <dialog id="editor"><div class="flex"><h2 class="grow">가사 · 음정 · 싱크</h2><button id="undo">실행 취소</button><button data-close>닫기</button></div>
@@ -241,145 +234,6 @@ function valid(d){
  let yes=typeof s.text==='string'&&Number.isFinite(s.startMs)&&Number.isFinite(s.endMs)&&s.startMs>=end&&s.startMs<s.endMs&&s.endMs<=d.durationMs&&Number.isInteger(s.pitchMidi)&&s.pitchMidi>0&&s.pitchMidi<128&&(!s.pitchPoints||Array.isArray(s.pitchPoints)&&s.pitchPoints.every(p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite)));end=s.endMs;return yes}))
 }
 let id=base,song,rows=[],pos=0,playing=false,origin=0,frame=0,aud=null,token=0,active=-1,idx=0,sel=0,historyList=[],notes=[],ticks=[],syIndex=-1,baseStart=0,baseDur=0;
-// Persist read-only handles and relative names only. File objects stay in audioFiles for this session.
-const remembered=new Map(),pendingLinks=new Set(),readOnly={mode:'read'};
-let dbOpen,linkWork=Promise.resolve();
-function canStoreLinks(){
- try{return !!window.indexedDB}catch{return false}
-}
-function linkDB(){
- if(!dbOpen)dbOpen=new Promise((resolve,reject)=>{
-  const req=indexedDB.open('SingMapLinks.v1',1);
-  req.onupgradeneeded=()=>req.result.createObjectStore('links');
-  req.onerror=()=>reject(req.error);
-  req.onsuccess=()=>{
-   const db=req.result;
-   db.onversionchange=()=>{db.close();dbOpen=null};
-   resolve(db)
-  }
- }).catch(e=>{dbOpen=null;throw e});
- return dbOpen
-}
-async function transaction(mode,fn){
- const db=await linkDB();
- return new Promise((resolve,reject)=>{
-  const tx=db.transaction('links',mode);
-  tx.onabort=()=>reject(tx.error);
-  const result=fn(tx.objectStore('links'));
-  tx.oncomplete=()=>resolve(result)
- })
-}
-function linkStatus(){
- $('reconnect').hidden=!pendingLinks.size;
- $('reconnect').textContent='MP3 다시 연결 ('+pendingLinks.size+')';
- $('forgetLinks').hidden=!remembered.size;
- $('linkInfo').textContent=remembered.size?'MP3 연결 정보 '+remembered.size+'곡':'';
- $('linkRow').hidden=!remembered.size;
- $('list').title=pendingLinks.size?'MP3 다시 연결 필요':'곡 목록';
- $('list').classList.toggle('needsLink',pendingLinks.size>0)
-}
-function updateLinks(changes){
- if(!changes.size)return;
- $('linkError').textContent='';
- for(const [k,link] of changes){
-  pendingLinks.delete(k);
-  if(link)remembered.set(k,link);else remembered.delete(k)
- }
- linkStatus();
- linkWork=linkWork.then(()=>transaction('readwrite',store=>{
-  for(const [k,link] of changes){
-   if(link)store.put({handle:link.handle,path:link.path},k);else store.delete(k)
-  }
- })).catch(()=>{
-  $('linkError').textContent='연결 정보 저장에 실패했어요. 다음에 파일을 다시 선택해 주세요.';
-  toast($('linkError').textContent)
- })
-}
-async function original(link){
- let h=link.handle;
- for(const dir of link.path.slice(0,-1))h=await h.getDirectoryHandle(dir);
- if(h.kind==='directory')h=await h.getFileHandle(link.path.at(-1));
- return h.getFile()
-}
-async function readLinks(){
- pendingLinks.clear();
- for(const [k,link] of remembered){
-  if(!lib.has(k)||audioFiles.has(k))continue;
-  try{
-   if(await link.handle.queryPermission(readOnly)!=='granted'){pendingLinks.add(k);continue}
-   const file=await original(link);
-   if(remembered.get(k)===link&&lib.has(k))audioFiles.set(k,file)
-  }catch{
-   $('linkError').textContent='원본을 열지 못했어요. 파일이 이동했다면 음악 폴더를 다시 선택해 주세요.'
-  }
- }
- linkStatus()
-}
-async function restoreLinks(){
- if(!canStoreLinks()||!lib.size)return;
- const entries=await transaction('readonly',store=>Array.from(lib.keys(),k=>[k,store.get(k)]));
- for(const [k,r] of entries)if(r.result)remembered.set(k,r.result);
- await readLinks()
-}
-$('reconnect').onclick=async()=>{
- const k=pendingLinks.has(id)?id:pendingLinks.values().next().value;
- const link=remembered.get(k);if(!link)return;
- const dialog=$('files');dialog.inert=true;
- try{
-  if(await link.handle.requestPermission(readOnly)!=='granted')throw Error();
-  $('linkError').textContent='';
-  await readLinks();
-  if(!aud&&audioFiles.has(id))change(id);
-  renderList()
- }catch{$('linkError').textContent='읽기 권한이 필요해요. 음악 폴더를 다시 선택할 수도 있어요.'}
- finally{dialog.inert=false}
-};
-$('forgetLinks').onclick=()=>{
- if(!confirm('저장한 MP3 연결 정보를 모두 지울까요? 곡 목록과 원본은 유지되며 현재 창에서는 계속 재생할 수 있어요.'))return;
- updateLinks(new Map([...remembered.keys()].map(k=>[k,null])));
- renderList()
-};
-async function pickLocal(control){
- const folder=control==='dir',onlyMP3=control==='audiofile';
- if(!canStoreLinks()||!(folder?window.showDirectoryPicker:window.showOpenFilePicker)){
-  $(control).click();return
- }
- const refs=new Map(),files=[];
- async function collect(dir,root,path){
-  for await(const h of dir.values()){
-   if(h.kind==='directory'){
-    if(h.name!=='.git')await collect(h,root,[...path,h.name])
-   }else if(/\.(json|mp3)$/i.test(h.name)){
-    try{
-     const file=await h.getFile();files.push(file);
-     if(/\.mp3$/i.test(h.name))refs.set(file,{handle:root,path:[...path,h.name]})
-    }catch{$('linkError').textContent='읽을 수 없는 파일은 제외했어요.'}
-   }
-  }
- }
- $('linkError').textContent='';
- try{
-  if(folder){
-   const root=await window.showDirectoryPicker(readOnly);
-   await collect(root,root,[])
-  }else{
-   const accept={'audio/mpeg':['.mp3']};if(!onlyMP3)accept['application/json']=['.json'];
-   const handles=await window.showOpenFilePicker({multiple:!onlyMP3,types:[{description:onlyMP3?'MP3':'SingMap JSON · MP3',accept}],excludeAcceptAllOption:true});
-   for(const h of handles){
-    const file=await h.getFile();files.push(file);refs.set(file,{handle:h,path:[]})
-   }
-  }
- }catch(e){
-  if(e.name!=='AbortError'){
-   $('linkError').textContent='일반 파일 선택으로 연결해 주세요. 이 방식은 현재 창에서만 유지돼요.';
-   $(control).click()
-  }
-  return
- }
- if(!files.length){$('linkError').textContent='JSON 또는 MP3 파일이 없어요.';return}
- await importLocal(control,files,refs)
-}
-
 const selected=new Set();
 let repeatList=false,fromFirst=false;
 function playlist(){return [...lib.keys()].filter(k=>selected.has(k))}
@@ -635,7 +489,7 @@ $('home').onclick=()=>{stop();seek(song.firstLyricMs)};
 $('seek').oninput=e=>seek(+e.target.value);
 $('mode').onchange=()=>{let was=playing;stop();checkSource();if(was)start(false)};
 document.onkeydown=e=>{
- if(!song||!lib.size||e.target===$('prevSong')||e.target===$('nextSong'))return;
+ if(!lib.size||e.target===$('prevSong')||e.target===$('nextSong'))return;
  if(e.isComposing||e.keyCode===229||e.repeat||e.altKey||e.ctrlKey||e.metaKey||document.querySelector('dialog[open]'))return;
  if(e.target.tagName==='SELECT'||e.target.tagName==='TEXTAREA'||e.target.tagName==='INPUT'&&e.target.type==='text')return;
  if(e.key==='Enter'||e.code==='Enter'||e.code==='NumpadEnter'||e.code==='Space'&&e.target.type!=='checkbox'){e.preventDefault();toggle()}
@@ -743,7 +597,6 @@ function selectionState(){
  $('playSelected').textContent=selected.size?'선택 재생 ('+selected.size+')':'선택 재생'
 }
 function renderList(){
- linkStatus();
  selectionState();
  const tracks=$('tracks');tracks.replaceChildren();
  $('expected').textContent=!lib.size?'':audioFiles.has(id)?'현재 연결된 MP3 · '+audioFiles.get(id).name:'현재 곡 · '+song.title;
@@ -758,7 +611,7 @@ function renderList(){
   };
   const b=el('button'),title=d.title+(d.artist?' · '+d.artist:'');
   b.append(el('span','cut',title));
-  if(linked)b.append(el('span','badge','♫ MP3'));else if(pendingLinks.has(k))b.append(el('span','badge','권한 필요'));
+  if(linked)b.append(el('span','badge','♫ MP3'));
   b.title=title+(linked?' · '+audioFiles.get(k).name:'');
   if(k===id)b.setAttribute('aria-current','true');
   b.onclick=()=>{fromFirst=false;$('files').close();change(k)};
@@ -779,22 +632,14 @@ $('playSelected').onclick=()=>{$('files').close();playSelection()};
 $('removeSelected').onclick=()=>{
  if(!selected.size||!confirm('선택한 '+selected.size+'곡과 앱에서 수정한 내용을 목록에서 삭제할까요? PC의 JSON과 MP3 파일은 그대로 남아요.'))return;
  for(const k of selected){lib.delete(k);audioFiles.delete(k)}
- updateLinks(new Map([...selected].filter(k=>remembered.has(k)).map(k=>[k,null])));
  selected.clear();fromFirst=false;
  if(!lib.size)emptyLibrary();
  else if(!lib.has(id))change(lib.keys().next().value);
  persist();renderList()
 };
-$('pick').onclick=()=>pickLocal('upload');
-$('folder').onclick=()=>pickLocal('dir');
-$('sound').onclick=()=>{stop();return pickLocal('audiofile')};
-for(const control of ['upload','dir','audiofile'])$(control).onchange=e=>{
- const files=Array.from(e.target.files);e.target.value='';
- return importLocal(control,files,new Map())
-};
-async function importLocal(control,files,refs){
- let chosen,fail=0,added=0;
- const changes=new Map();
+$('pick').onclick=()=>$('upload').click();$('folder').onclick=()=>$('dir').click();$('sound').onclick=()=>{stop();$('audiofile').click()};
+for(let control of ['upload','dir','audiofile'])$(control).onchange=async e=>{
+ const files=Array.from(e.target.files);e.target.value='';let chosen,fail=0,added=0;
  if(!files.length)return;
  const maps=files.filter(f=>/\.json$/i.test(f.name));
  const tracks=files.filter(f=>/\.mp3$/i.test(f.name));
@@ -806,9 +651,7 @@ async function importLocal(control,files,refs){
  const single=control!=='dir'&&tracks.length===1&&maps.length<=1;
  for(let f of tracks){
  const k=single?(maps.length?chosen:id):stem(f);
- if(lib.has(k)){audioFiles.set(k,f);if(refs.has(f)||remembered.has(k))changes.set(k,refs.get(f)||null);chosen??=k;added++}else fail++}
- updateLinks(changes);
- if(!refs.size&&tracks.length)$('linkError').textContent='일반 파일 선택으로 연결한 MP3는 현재 창에서만 유지돼요.';
+ if(lib.has(k)){audioFiles.set(k,f);chosen??=k;added++}else fail++}
  if(chosen){fromFirst=false;change(chosen)}
  if($('files').open)renderList();
  const message=!added?'연결할 파일이 없어요. MP3 또는 SingMap JSON을 선택해 주세요.':added+'개 연결됨'+(fail?' · 파일 '+fail+'개 제외':'');
@@ -877,15 +720,5 @@ function adjust(type,direction){
 }
 $('undo').onclick=()=>{let h=historyList.pop();if(h){song.lines=h.lines;idx=h.idx;sel=h.sel;refresh()}};
 $('listen').onclick=()=>{$('editor').close();seek(song.lines[idx].startMs);start()};
-async function boot(){
- if(canStoreLinks()&&lib.size){
-  $('app').inert=true;
-  $('title').textContent='저장된 MP3 연결 확인 중…';
-  try{await restoreLinks()}catch{$('linkError').textContent='연결 정보를 열 수 없어요. 음악 폴더를 다시 선택해 주세요.'}
-  finally{$('app').inert=false}
- }
- if(lib.size)change(id);else emptyLibrary();
- if(pendingLinks.size)toast('곡 목록에서 MP3 다시 연결을 눌러 주세요.')
-}
-const initialized=boot();
+if(lib.size)change(id);else emptyLibrary();
 </script></body></html>
