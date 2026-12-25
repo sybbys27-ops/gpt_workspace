@@ -182,8 +182,15 @@ dialog::backdrop{background:#03041099}h2{margin:0;font-size:19px}p{line-height:1
 #trackNav button:hover:not(:disabled){color:var(--mint);border-color:#478779}
 @media(max-width:980px){#trackNav button span{display:none}#trackNav button{padding:6px 8px}}
 @media(max-width:460px){header .grow{gap:4px}#trackNav{gap:2px}#trackNav button{padding:6px}}
+#songCountdown:not([hidden]){
+ position:fixed;z-index:20;top:50%;left:50%;transform:translate(-50%,-50%);
+ display:grid;place-items:center;width:clamp(100px,18vmin,168px);aspect-ratio:1;
+ background:#121322f5;border:3px solid var(--mint);border-radius:50%;
+ box-shadow:0 8px 38px #0008;color:var(--mint);font:bold clamp(65px,12vmin,114px)/1 system-ui;
+ pointer-events:none;font-variant-numeric:tabular-nums
+}
 </style>
-<body><div id="app">
+<body><div id="app"><div id="songCountdown" role="status" aria-label="시작까지 남은 초" hidden></div>
 <header><div class="flex" id="logo"><svg viewBox="0 0 34 34" fill="none" stroke="#64ebcb" stroke-width="4" stroke-linecap="round"><path d="M3 15v4M10 9v16M17 4v26M24 12v10M31 15v4"/></svg>SingMap</div>
 <button id="list" data-icon="list">곡 목록</button>
 <div class="grow flex"><button id="rename" title="곡 제목 변경"><span id="title" class="cut"></span><span data-icon="pen"></span></button><span id="artist" class="cut"></span><span id="trackNav" hidden><span id="queuePosition" hidden role="status" aria-live="polite" aria-atomic="true"></span>
@@ -196,7 +203,7 @@ dialog::backdrop{background:#03041099}h2{margin:0;font-size:19px}p{line-height:1
 </section>
 <div class="legend"><strong>전체 가사 <span id="count" class="dim"></span></strong><button id="group" aria-pressed="false">두 줄씩 묶기</button><span><i class="sample"></i>음높이 · 길이</span><span><i class="sample" style="background:var(--mint)"></i>부르는 중</span><span>쉼 (초)</span><span class="extra">클릭으로 이동 · 글자 더블클릭으로 수정</span><div class="grow"></div><small class="hideSmall">진행 표시</small><div id="modes"><button class="on" data-mode="fill">색 채우기</button><button data-mode="zoom">글자 확대</button><button data-mode="cursor">진행선</button></div></div>
 <main id="board"></main>
-<footer><button id="home" class="hole" title="첫 가사" aria-label="첫 가사" data-icon="home"></button><button class="prime" id="play"></button><time id="clock"></time><div class="grow" id="seekbar"><input type="range" id="seek" min="0" step="10" aria-label="곡 위치"></div><time id="duration" class="dim"></time><label id="countLabel" title="음절 시작점에서 재생하기 전에 두 박을 세어요"><input type="checkbox" id="countIn">두 박 준비</label><select id="mode" title="가이드음은 곡의 음정과 박자에 맞춰 실시간으로 연주해요" aria-label="재생 소리"><option value="guide">가이드음</option><option id="original" value="mp3" disabled>원곡 MP3</option><option value="silent">무음</option></select><label id="mp3Level" hidden>음량<input id="mp3Volume" type="range" min="0" max="100" step="1" value="100" aria-label="MP3 음량"><span id="mp3Percent">100%</span></label><span class="dim" id="saveInfo"></span></footer>
+<footer><button id="home" class="hole" title="첫 가사" aria-label="첫 가사" data-icon="home"></button><button class="prime" id="play"></button><time id="clock"></time><div class="grow" id="seekbar"><input type="range" id="seek" min="0" step="10" aria-label="곡 위치"></div><time id="duration" class="dim"></time><label id="countLabel" title="곡 시작 3초 카운트다운 중 마지막 두 박에 준비음을 들려줘요"><input type="checkbox" id="countIn">두 박 준비음</label><select id="mode" title="가이드음은 곡의 음정과 박자에 맞춰 실시간으로 연주해요" aria-label="재생 소리"><option value="guide">가이드음</option><option id="original" value="mp3" disabled>원곡 MP3</option><option value="silent">무음</option></select><label id="mp3Level" hidden>음량<input id="mp3Volume" type="range" min="0" max="100" step="1" value="100" aria-label="MP3 음량"><span id="mp3Percent">100%</span></label><span class="dim" id="saveInfo"></span></footer>
 </div>
 <section id="empty" hidden><h2>SingMap</h2><p>곡 목록이 비어 있어요.</p><button id="addSongs" class="prime">곡 목록 열기</button><button id="restoreSeed">기본 곡 복원</button></section>
 <dialog id="files" aria-labelledby="libraryTitle">
@@ -287,9 +294,10 @@ volumeSlider.oninput=()=>{
  try{localStorage.setItem(volumeKey,String(mp3Level))}catch{}
 };
 applyVolume();
+let freshSong=false;
 function change(k){
  $('app').hidden=false;$('empty').hidden=true;
- stop();if(aud){URL.revokeObjectURL(aud.src);aud=null}id=k;song=lib.get(id);sync(song);historyList=[];pos=song.firstLyricMs;
+ stop();if(aud){URL.revokeObjectURL(aud.src);aud=null}id=k;song=lib.get(id);sync(song);historyList=[];pos=song.firstLyricMs;freshSong=true;
  if(audioFiles.has(k)){let a=aud=new Audio(URL.createObjectURL(audioFiles.get(k)));a.volume=mp3Level/100;a.onloadedmetadata=()=>{if(a===aud&&Math.abs(a.duration*1000-song.durationMs)>2000)toast('MP3 길이가 달라요. 같은 버전인지 확인해 주세요.')};a.onerror=()=>{if(a===aud)detach()};a.onended=()=>{if(a===aud&&isMP3()&&a.ended)finishSong()}}
  sourceUI();prepareEvents();head();board();paint();persist()
 }
@@ -394,10 +402,11 @@ function checkSource(){
 function sourceUI(){
  $('original').disabled=!aud;$('mode').value=aud?'mp3':'guide';checkSource()
 }
-function seek(t){
+function seek(t,newStart=false){
  fromFirst=false;
  const restart=counting&&playing;
  if(restart)stop();
+ freshSong=newStart;
  pos=Math.max(0,Math.min(song.durationMs,t));
  if(isMP3()&&aud.readyState)aud.currentTime=pos/1000;
  origin=performance.now()-pos;
@@ -408,37 +417,43 @@ function button(){
  $('play').innerHTML=icon(playing?'pause':'play')+(playing?'일시정지':pos===song?.firstLyricMs||pos===song?.durationMs?'시작':'재생')
 }
 function stop(){
+ $('songCountdown').hidden=true;
  token++;cancelAnimationFrame(frame);cancelAnimationFrame(leadFrame);flush();
  if(aud)aud.pause();let reset=counting;counting=false;playing=false;button();if(reset)paint()
 }
 async function start(useLead=true){
- if(playing)return;checkSource();if(pos>=song.durationMs)seek(song.firstLyricMs);
- const lead=useLead&&$('countIn').checked&&song.lines.some(l=>l.syllables.some(s=>Math.abs(s.startMs-pos)<2));
+ if(playing)return;checkSource();if(pos>=song.durationMs)seek(song.firstLyricMs,true);
+ const lead=useLead&&freshSong&&pos===song.firstLyricMs;
+ const clicks=lead&&$('countIn').checked;
+ counting=lead;
  playing=true;button();let ticket=++token;
  // Unlock Web Audio on the initial click for later guide-only tracks.
- if(isMP3()&&!lead&&selected.has(id)&&playlist().some(k=>!audioFiles.has(k))){
+ if(isMP3()&&!clicks&&selected.has(id)&&playlist().some(k=>!audioFiles.has(k))){
   try{audioReady().catch(()=>{})}catch{}
  }
- if(isGuide()||lead&&isMP3()){
+ if(isGuide()||clicks&&isMP3()){
   try{await audioReady()}catch{if(ticket!==token)return;if(isGuide()){$('mode').value='silent';checkSource();toast('가이드음을 켤 수 없어 무음으로 진행해요.')}} 
  }
  if(ticket!==token)return;
  if(lead){
-  counting=true;let gap=beatAt(pos),until=performance.now()+gap*2;
-  if($('mode').value!=='silent'&&ctx?.state==='running'){
-   newBus();for(let n of [0,1])playSample('beat',synthBeat,ctx.currentTime+n*gap/1000)
+  const badge=$('songCountdown'),until=performance.now()+3000;
+  if(clicks&&$('mode').value!=='silent'&&ctx?.state==='running'){
+   const gap=Math.min(1500,beatAt(pos))/1000;
+   newBus();for(const n of [2,1])playSample('beat',synthBeat,ctx.currentTime+3-n*gap)
   }
   function cue(){
    if(ticket!==token)return;
-   let left=until-performance.now();
-   if(left<=0){counting=false;flush();run(ticket);return}
-   $('status').textContent='준비 '+Math.ceil(left/gap);countText(left);$('needle').hidden=true;
-   $('meter').firstElementChild.style.width=(100*(1-left/(gap*2)))+'%';
+   const left=until-performance.now();
+   if(left<=0){badge.hidden=true;counting=false;flush();run(ticket);return}
+   const digit=String(Math.ceil(left/1000));
+   if(badge.textContent!==digit)badge.textContent=digit;
+   badge.hidden=false;
    leadFrame=requestAnimationFrame(cue)
   }cue()
  }else run(ticket)
 }
 async function run(ticket){
+ freshSong=false;
  if(isMP3()){
   try{aud.currentTime=pos/1000;await aud.play()}catch{if(ticket===token)detach();return}
  }else if(isGuide())guide();
@@ -477,7 +492,7 @@ $('nextSong').onclick=e=>{if(e?.detail) e.currentTarget.blur();moveInQueue(1)};
 function playSelection(){
  const first=playlist()[0];if(!first)return;
  fromFirst=false;
- if(id!==first)change(first);else seek(song.firstLyricMs);
+ if(id!==first)change(first);else seek(song.firstLyricMs,true);
  start()
 }
 function toggle(){
@@ -485,9 +500,9 @@ function toggle(){
  if(playing)stop();else if(fromFirst&&selected.size)playSelection();else start()
 }
 $('play').onclick=toggle;
-$('home').onclick=()=>{stop();seek(song.firstLyricMs)};
+$('home').onclick=()=>{stop();seek(song.firstLyricMs,true)};
 $('seek').oninput=e=>seek(+e.target.value);
-$('mode').onchange=()=>{let was=playing;stop();checkSource();if(was)start(false)};
+$('mode').onchange=()=>{if(counting){checkSource();return}let was=playing;stop();checkSource();if(was)start(false)};
 document.onkeydown=e=>{
  if(!lib.size||e.target===$('prevSong')||e.target===$('nextSong'))return;
  if(e.isComposing||e.keyCode===229||e.repeat||e.altKey||e.ctrlKey||e.metaKey||document.querySelector('dialog[open]'))return;
